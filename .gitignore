@@ -1,0 +1,8 @@
+build/
+sdkconfig
+sdkconfig.old
+*.log
+host_test/*.exe
+host_test/*.ppm
+host_test/*.png
+host_test/studio_scene_gen.h

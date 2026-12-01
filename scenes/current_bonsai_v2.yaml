@@ -1,0 +1,320 @@
+pollux_bonsai:
+  version: 1
+  title: Live2D 分层球体浮岛 v2
+  canvas: {width: 466, height: 466, bg_r: 10, bg_g: 14, bg_b: 24}
+  shapes:
+    - name: 球底氛围光晕
+      type: ellipse
+      visible: true
+      filled: true
+      props:
+        x: {init: 233, expr: "${base} - ${roll} * 0.25"}
+        y: {init: 244, expr: "${base} - ${pitch} * 0.22 + sin(${time} * 0.0015) * 3"}
+        w: {init: 392, expr: "${base} + ${shake} * 14 + sin(${time} * 0.0018) * 6"}
+        h: {init: 392, expr: "${base} + ${shake} * 14 + sin(${time} * 0.0018) * 6"}
+        rot: {init: 0}
+        extra: {init: 3}
+        r: {init: 20}
+        g: {init: 52}
+        b: {init: 76}
+        a: {init: 75}
+    - name: 金沙底球
+      type: ellipse
+      visible: true
+      filled: true
+      props:
+        x: {init: 233}
+        y: {init: 240}
+        w: {init: 352}
+        h: {init: 352}
+        rot: {init: 0}
+        extra: {init: 3}
+        r: {init: 168}
+        g: {init: 145}
+        b: {init: 84}
+        a: {init: 255}
+    - name: 金沙立体暗面
+      type: ellipse
+      visible: true
+      filled: true
+      props:
+        x: {init: 215, expr: "233 - clamp(${roll} * 0.45, -32, 32) - 18"}
+        y: {init: 258, expr: "240 + 22 - clamp(${pitch} * 0.35, -24, 24)"}
+        w: {init: 332}
+        h: {init: 326}
+        rot: {init: 0, expr: "clamp(-${roll} * 0.42, -36, 36)"}
+        extra: {init: 3}
+        r: {init: 108}
+        g: {init: 86}
+        b: {init: 44}
+        a: {init: 110}
+    - name: 深海球腹-上段
+      type: trapezoid
+      visible: true
+      filled: true
+      props:
+        x: {init: 233, expr: "233 - 19 * cosd(clamp(28 + ${pitch} * 0.72, -32, 90)) * sind(clamp(-${roll} * 0.42, -36, 36))"}
+        y: {init: 257, expr: "240 + 19 * cosd(clamp(28 + ${pitch} * 0.72, -32, 90)) * cosd(clamp(-${roll} * 0.42, -36, 36))"}
+        w: {init: 344}
+        h: {init: 35, expr: "max(1, 38 * cosd(clamp(28 + ${pitch} * 0.72, -32, 90)) + 2)"}
+        rot: {init: 0, expr: "clamp(-${roll} * 0.42, -36, 36)"}
+        extra: {init: 352}
+        r: {init: 27}
+        g: {init: 64}
+        b: {init: 84}
+        a: {init: 255}
+    - name: 深海球腹-下段
+      type: trapezoid
+      visible: true
+      filled: true
+      props:
+        x: {init: 233, expr: "233 - 57 * cosd(clamp(28 + ${pitch} * 0.72, -32, 90)) * sind(clamp(-${roll} * 0.42, -36, 36))"}
+        y: {init: 290, expr: "240 + 57 * cosd(clamp(28 + ${pitch} * 0.72, -32, 90)) * cosd(clamp(-${roll} * 0.42, -36, 36))"}
+        w: {init: 318}
+        h: {init: 35, expr: "max(1, 38 * cosd(clamp(28 + ${pitch} * 0.72, -32, 90)) + 2)"}
+        rot: {init: 0, expr: "clamp(-${roll} * 0.42, -36, 36)"}
+        extra: {init: 344}
+        r: {init: 23}
+        g: {init: 56}
+        b: {init: 75}
+        a: {init: 255}
+    - name: 海沙交界切割面
+      type: ellipse
+      visible: true
+      filled: true
+      props:
+        x: {init: 233, expr: "233 - 76 * cosd(clamp(28 + ${pitch} * 0.72, -32, 90)) * sind(clamp(-${roll} * 0.42, -36, 36))"}
+        y: {init: 307, expr: "240 + 76 * cosd(clamp(28 + ${pitch} * 0.72, -32, 90)) * cosd(clamp(-${roll} * 0.42, -36, 36))"}
+        w: {init: 318}
+        h: {init: 149, expr: "318 * max(0.015, abs(sind(clamp(28 + ${pitch} * 0.72, -32, 90))))"}
+        rot: {init: 0, expr: "clamp(-${roll} * 0.42, -36, 36)"}
+        extra: {init: 3}
+        r: {init: 23, expr: "(28 + ${pitch} * 0.72) >= 0 ? 23 : 168"}
+        g: {init: 56, expr: "(28 + ${pitch} * 0.72) >= 0 ? 56 : 145"}
+        b: {init: 75, expr: "(28 + ${pitch} * 0.72) >= 0 ? 75 : 84"}
+        a: {init: 255}
+    - name: 深海侧影高光
+      type: ellipse
+      visible: true
+      filled: true
+      props:
+        x: {init: 295, expr: "233 + 64 - clamp(${roll} * 0.55, -45, 45)"}
+        y: {init: 282, expr: "240 + 42 * cosd(clamp(28 + ${pitch} * 0.72, -32, 90))"}
+        w: {init: 145}
+        h: {init: 46, expr: "max(8, 56 * cosd(clamp(28 + ${pitch} * 0.72, -32, 90)))"}
+        rot: {init: -18, expr: "clamp(-${roll} * 0.42, -36, 36) - 18"}
+        extra: {init: 3}
+        r: {init: 54}
+        g: {init: 122}
+        b: {init: 148}
+        a: {init: 72}
+    - name: 上半球天幕遮罩
+      type: rect
+      visible: true
+      filled: true
+      props:
+        x: {init: 233, expr: "233 + 132 * sind(clamp(-${roll} * 0.42, -36, 36))"}
+        y: {init: 108, expr: "240 - 132 * cosd(clamp(-${roll} * 0.42, -36, 36))"}
+        w: {init: 466}
+        h: {init: 264}
+        rot: {init: 0, expr: "clamp(-${roll} * 0.42, -36, 36)"}
+        extra: {init: 0}
+        r: {init: 10}
+        g: {init: 14}
+        b: {init: 24}
+        a: {init: 255}
+    - name: 外环星轨
+      type: arc
+      visible: true
+      filled: false
+      props:
+        x: {init: 233}
+        y: {init: 233}
+        w: {init: 428}
+        h: {init: 3}
+        rot: {init: 0, expr: "${encoder} + ${time} * 0.015"}
+        extra: {init: 235, expr: "210 + 35 * sin(${time} * 0.0014) + ${shake} * 40"}
+        r: {init: 68}
+        g: {init: 142}
+        b: {init: 215}
+        a: {init: 115}
+    - name: 微光星辰-左
+      type: ellipse
+      visible: true
+      filled: true
+      props:
+        x: {init: 112, expr: "${base} - ${roll} * 0.65"}
+        y: {init: 102, expr: "${base} - ${pitch} * 0.55 + sin(${time} * 0.002) * 4"}
+        w: {init: 14, expr: "${base} + ${shake} * 8 + sin(${time} * 0.004) * 2"}
+        h: {init: 14, expr: "${base} + ${shake} * 8 + sin(${time} * 0.004) * 2"}
+        rot: {init: 0}
+        extra: {init: 3}
+        r: {init: 162}
+        g: {init: 216}
+        b: {init: 255}
+        a: {init: 235}
+    - name: 微光星辰-右
+      type: ellipse
+      visible: true
+      filled: true
+      props:
+        x: {init: 348, expr: "${base} - ${roll} * 0.72"}
+        y: {init: 84, expr: "${base} - ${pitch} * 0.62 + cos(${time} * 0.0022) * 3"}
+        w: {init: 8, expr: "${base} + ${shake} * 5 + cos(${time} * 0.005) * 1.5"}
+        h: {init: 8, expr: "${base} + ${shake} * 5 + cos(${time} * 0.005) * 1.5"}
+        rot: {init: 0}
+        extra: {init: 3}
+        r: {init: 214}
+        g: {init: 236}
+        b: {init: 255}
+        a: {init: 205}
+    - name: 远景流云-左
+      type: rect
+      visible: true
+      filled: true
+      props:
+        x: {init: 158, expr: "${base} - ${roll} * 0.48 + sin(${time} * 0.00065) * 24"}
+        y: {init: 74, expr: "${base} - ${pitch} * 0.38"}
+        w: {init: 92}
+        h: {init: 14}
+        rot: {init: 0, expr: "clamp(-${roll} * 0.15, -16, 16)"}
+        extra: {init: 7}
+        r: {init: 185}
+        g: {init: 210}
+        b: {init: 235}
+        a: {init: 115}
+    - name: 远景流云-右
+      type: rect
+      visible: true
+      filled: true
+      props:
+        x: {init: 306, expr: "${base} - ${roll} * 0.56 + cos(${time} * 0.00055) * 20"}
+        y: {init: 104, expr: "${base} - ${pitch} * 0.42"}
+        w: {init: 76}
+        h: {init: 11}
+        rot: {init: 0, expr: "clamp(-${roll} * 0.15, -16, 16)"}
+        extra: {init: 5}
+        r: {init: 162}
+        g: {init: 194}
+        b: {init: 224}
+        a: {init: 90}
+    - name: 水面底层
+      type: ellipse
+      visible: true
+      filled: true
+      props:
+        x: {init: 233}
+        y: {init: 240}
+        w: {init: 352}
+        h: {init: 165, expr: "352 * max(0.02, abs(sind(clamp(28 + ${pitch} * 0.72, -32, 90))))"}
+        rot: {init: 0, expr: "clamp(-${roll} * 0.42, -36, 36)"}
+        extra: {init: 3}
+        r: {init: 36, expr: "(28 + ${pitch} * 0.72) >= 0 ? 36 : 19"}
+        g: {init: 94, expr: "(28 + ${pitch} * 0.72) >= 0 ? 94 : 48"}
+        b: {init: 118, expr: "(28 + ${pitch} * 0.72) >= 0 ? 118 : 66"}
+        a: {init: 255}
+    - name: 海面波光内层
+      type: ellipse
+      visible: true
+      filled: true
+      props:
+        x: {init: 233, expr: "233 + clamp(${roll} * 0.22, -14, 14)"}
+        y: {init: 240, expr: "240 + clamp(${pitch} * 0.12, -10, 10) + sin(${time} * 0.0024) * 2"}
+        w: {init: 304, expr: "${base} + sin(${time} * 0.002) * 8 + ${shake} * 10"}
+        h: {init: 143, expr: "(304 + sin(${time} * 0.002) * 8) * max(0.015, abs(sind(clamp(28 + ${pitch} * 0.72, -32, 90))))"}
+        rot: {init: 0, expr: "clamp(-${roll} * 0.42, -36, 36) + sin(${time} * 0.002) * 1.5"}
+        extra: {init: 3}
+        r: {init: 46}
+        g: {init: 136}
+        b: {init: 168}
+        a: {init: 195, expr: "(28 + ${pitch} * 0.72) >= 0 ? 195 : 0"}
+    - name: 水面高光反光
+      type: ellipse
+      visible: true
+      filled: true
+      props:
+        x: {init: 256, expr: "233 + 28 + clamp(${roll} * 0.5, -55, 55) + 32 * cosd(${yaw} + ${encoder})"}
+        y: {init: 230, expr: "240 - 12 * sind(clamp(28 + ${pitch} * 0.72, -32, 90)) + clamp(${pitch} * 0.18, -14, 14)"}
+        w: {init: 118}
+        h: {init: 36, expr: "max(4, 48 * abs(sind(clamp(28 + ${pitch} * 0.72, -32, 90))))"}
+        rot: {init: 0, expr: "clamp(-${roll} * 0.42, -36, 36)"}
+        extra: {init: 3}
+        r: {init: 120}
+        g: {init: 210}
+        b: {init: 235}
+        a: {init: 58, expr: "(28 + ${pitch} * 0.72) >= 0 ? 58 : 0"}
+    - name: 摇晃涟漪环
+      type: ellipse
+      visible: true
+      filled: false
+      props:
+        x: {init: 233, expr: "233 + (72 * cosd(${yaw} + ${encoder} + ${time} * 0.012)) * cosd(clamp(-${roll} * 0.42, -36, 36)) - (72 * sind(${yaw} + ${encoder} + ${time} * 0.012) * sind(clamp(28 + ${pitch} * 0.72, -32, 90))) * sind(clamp(-${roll} * 0.42, -36, 36))"}
+        y: {init: 244, expr: "240 + (72 * cosd(${yaw} + ${encoder} + ${time} * 0.012)) * sind(clamp(-${roll} * 0.42, -36, 36)) + (72 * sind(${yaw} + ${encoder} + ${time} * 0.012) * sind(clamp(28 + ${pitch} * 0.72, -32, 90))) * cosd(clamp(-${roll} * 0.42, -36, 36)) + 5"}
+        w: {init: 86, expr: "74 + pingpong(${time} * 0.04, 42) + ${shake} * 95"}
+        h: {init: 40, expr: "(74 + pingpong(${time} * 0.04, 42) + ${shake} * 95) * max(0.08, abs(sind(clamp(28 + ${pitch} * 0.72, -32, 90))))"}
+        rot: {init: 0, expr: "clamp(-${roll} * 0.42, -36, 36)"}
+        extra: {init: 2.5}
+        r: {init: 175}
+        g: {init: 238}
+        b: {init: 255}
+        a: {init: 120, expr: "(28 + ${pitch} * 0.72) >= 0 ? clamp(45 + ${shake} * 185 - pingpong(${time} * 0.04, 42) * 1.2, 0, 220) : 0"}
+    - name: 小船投影
+      type: ellipse
+      visible: true
+      filled: true
+      props:
+        x: {init: 233, expr: "233 + (72 * cosd(${yaw} + ${encoder} + ${time} * 0.012)) * cosd(clamp(-${roll} * 0.42, -36, 36)) - (72 * sind(${yaw} + ${encoder} + ${time} * 0.012) * sind(clamp(28 + ${pitch} * 0.72, -32, 90))) * sind(clamp(-${roll} * 0.42, -36, 36))"}
+        y: {init: 244, expr: "240 + (72 * cosd(${yaw} + ${encoder} + ${time} * 0.012)) * sind(clamp(-${roll} * 0.42, -36, 36)) + (72 * sind(${yaw} + ${encoder} + ${time} * 0.012) * sind(clamp(28 + ${pitch} * 0.72, -32, 90))) * cosd(clamp(-${roll} * 0.42, -36, 36)) + 8"}
+        w: {init: 58, expr: "${base} * (0.88 + 0.18 * sind(${yaw} + ${encoder} + ${time} * 0.012))"}
+        h: {init: 16, expr: "max(4, 20 * abs(sind(clamp(28 + ${pitch} * 0.72, -32, 90))))"}
+        rot: {init: 0, expr: "clamp(-${roll} * 0.42, -36, 36)"}
+        extra: {init: 3}
+        r: {init: 12}
+        g: {init: 38}
+        b: {init: 54}
+        a: {init: 115, expr: "clamp((28 + ${pitch} * 0.72 + 4) * 18, 0, 125)"}
+    - name: 小船船身
+      type: trapezoid
+      visible: true
+      filled: true
+      props:
+        x: {init: 233, expr: "233 + (72 * cosd(${yaw} + ${encoder} + ${time} * 0.012)) * cosd(clamp(-${roll} * 0.42, -36, 36)) - (72 * sind(${yaw} + ${encoder} + ${time} * 0.012) * sind(clamp(28 + ${pitch} * 0.72, -32, 90))) * sind(clamp(-${roll} * 0.42, -36, 36))"}
+        y: {init: 234, expr: "240 + (72 * cosd(${yaw} + ${encoder} + ${time} * 0.012)) * sind(clamp(-${roll} * 0.42, -36, 36)) + (72 * sind(${yaw} + ${encoder} + ${time} * 0.012) * sind(clamp(28 + ${pitch} * 0.72, -32, 90))) * cosd(clamp(-${roll} * 0.42, -36, 36)) - 4 + sin(${time} * 0.0036) * 3 - ${shake} * 11"}
+        w: {init: 40, expr: "${base} * (0.88 + 0.18 * sind(${yaw} + ${encoder} + ${time} * 0.012))"}
+        h: {init: 17, expr: "${base} * (0.88 + 0.18 * sind(${yaw} + ${encoder} + ${time} * 0.012))"}
+        rot: {init: 0, expr: "clamp(-${roll} * 0.65, -45, 45) + sin(${time} * 0.003) * 5 + ${shake} * 14 * sin(${time} * 0.025)"}
+        extra: {init: 66, expr: "${base} * (0.88 + 0.18 * sind(${yaw} + ${encoder} + ${time} * 0.012))"}
+        r: {init: 240}
+        g: {init: 245}
+        b: {init: 250}
+        a: {init: 255, expr: "clamp((28 + ${pitch} * 0.72 + 6) * 28, 0, 255)"}
+    - name: 船桅
+      type: line
+      visible: true
+      filled: false
+      props:
+        x: {init: 233, expr: "233 + (72 * cosd(${yaw} + ${encoder} + ${time} * 0.012)) * cosd(clamp(-${roll} * 0.42, -36, 36)) - (72 * sind(${yaw} + ${encoder} + ${time} * 0.012) * sind(clamp(28 + ${pitch} * 0.72, -32, 90))) * sind(clamp(-${roll} * 0.42, -36, 36))"}
+        y: {init: 214, expr: "240 + (72 * cosd(${yaw} + ${encoder} + ${time} * 0.012)) * sind(clamp(-${roll} * 0.42, -36, 36)) + (72 * sind(${yaw} + ${encoder} + ${time} * 0.012) * sind(clamp(28 + ${pitch} * 0.72, -32, 90))) * cosd(clamp(-${roll} * 0.42, -36, 36)) - 22 + sin(${time} * 0.0036) * 3 - ${shake} * 11"}
+        w: {init: 34, expr: "${base} * (0.88 + 0.18 * sind(${yaw} + ${encoder} + ${time} * 0.012))"}
+        h: {init: 3}
+        rot: {init: 90, expr: "90 + clamp(-${roll} * 0.72, -45, 45) + sin(${time} * 0.003) * 6 + ${shake} * 16 * sin(${time} * 0.025)"}
+        extra: {init: 0}
+        r: {init: 188}
+        g: {init: 162}
+        b: {init: 120}
+        a: {init: 255, expr: "clamp((28 + ${pitch} * 0.72 + 6) * 28, 0, 255)"}
+    - name: 小船船帆
+      type: triangle
+      visible: true
+      filled: true
+      props:
+        x: {init: 237, expr: "233 + 4 + (72 * cosd(${yaw} + ${encoder} + ${time} * 0.012)) * cosd(clamp(-${roll} * 0.42, -36, 36)) - (72 * sind(${yaw} + ${encoder} + ${time} * 0.012) * sind(clamp(28 + ${pitch} * 0.72, -32, 90))) * sind(clamp(-${roll} * 0.42, -36, 36))"}
+        y: {init: 206, expr: "240 + (72 * cosd(${yaw} + ${encoder} + ${time} * 0.012)) * sind(clamp(-${roll} * 0.42, -36, 36)) + (72 * sind(${yaw} + ${encoder} + ${time} * 0.012) * sind(clamp(28 + ${pitch} * 0.72, -32, 90))) * cosd(clamp(-${roll} * 0.42, -36, 36)) - 28 + sin(${time} * 0.0036) * 3 - ${shake} * 11"}
+        w: {init: 32, expr: "${base} * (0.88 + 0.18 * sind(${yaw} + ${encoder} + ${time} * 0.012)) * (0.65 + 0.35 * abs(cosd(${yaw} + ${encoder} + ${time} * 0.012)))"}
+        h: {init: 34, expr: "${base} * (0.88 + 0.18 * sind(${yaw} + ${encoder} + ${time} * 0.012))"}
+        rot: {init: 0, expr: "clamp(-${roll} * 0.75, -45, 45) + sin(${time} * 0.003) * 7 + ${shake} * 16 * sin(${time} * 0.025)"}
+        extra: {init: 3}
+        r: {init: 232}
+        g: {init: 106}
+        b: {init: 88}
+        a: {init: 250, expr: "clamp((28 + ${pitch} * 0.72 + 6) * 28, 0, 250)"}
