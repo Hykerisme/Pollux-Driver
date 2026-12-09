@@ -11,17 +11,18 @@
 #include "esp_lcd_sh8601.h"
 #include "esp_log.h"
 
-#include "fluid_upscale.hpp"
 #include "marble_physics.hpp"
 
 namespace
 {
 constexpr char kTag[] = "marble_lcd";
-constexpr int kCenter = 57;
-constexpr int kBowlRadius = 52;
-constexpr int kBallRadius = 4;
-constexpr int kBallTravel = 43;
-constexpr int kDirtyPadding = 2;
+constexpr int kCanvasSize = 466;
+constexpr int kPanelSize = 466;
+constexpr int kCenter = 233;
+constexpr int kBowlRadius = 208;
+constexpr int kBallRadius = 16;
+constexpr int kBallTravel = 172;
+constexpr int kDirtyPadding = 8;
 constexpr uint16_t kBlack = 0x0000;
 constexpr uint16_t kBowlColor = 0x10A3;
 constexpr uint16_t kRimColor = 0x07FF;
@@ -29,7 +30,21 @@ constexpr uint16_t kAxisColor = 0x2945;
 constexpr uint16_t kGravityColor = 0x07E0;
 constexpr uint16_t kBallColor = 0xFD20;
 constexpr uint16_t kBallHighlight = 0xFFFF;
-constexpr int kStripBytes = fluid_upscale::kPanelSize * 40 * sizeof(uint16_t);
+constexpr int kStripBytes = kPanelSize * 40 * sizeof(uint16_t);
+using packed_rgb565_word = uint32_t __attribute__((__may_alias__));
+
+void copy_rgb565_wire(uint16_t *dst, const uint16_t *src, size_t count)
+{
+    auto *dst_words = reinterpret_cast<packed_rgb565_word *>(dst);
+    const auto *src_words = reinterpret_cast<const packed_rgb565_word *>(src);
+    for (size_t i = 0; i < count / 2; ++i)
+    {
+        const uint32_t pair = src_words[i];
+        dst_words[i] = ((pair & 0x00FF00FFu) << 8) | ((pair & 0xFF00FF00u) >> 8);
+    }
+    if ((count & 1U) != 0)
+        dst[count - 1] = __builtin_bswap16(src[count - 1]);
+}
 
 static const sh8601_lcd_init_cmd_t kInitCommands[] = {
     {0xFE, (uint8_t[]){0x00}, 1, 0},
@@ -56,8 +71,8 @@ bool IRAM_ATTR color_transfer_done(esp_lcd_panel_io_handle_t, esp_lcd_panel_io_e
 
 void set_pixel(uint16_t *pixels, int x, int y, uint16_t color)
 {
-    if (x >= 0 && x < fluid_upscale::kSourceSize && y >= 0 && y < fluid_upscale::kSourceSize)
-        pixels[y * fluid_upscale::kSourceSize + x] = color;
+    if (x >= 0 && x < kCanvasSize && y >= 0 && y < kCanvasSize)
+        pixels[y * kCanvasSize + x] = color;
 }
 
 void draw_disc(uint16_t *pixels, int cx, int cy, int radius, uint16_t color)
@@ -70,6 +85,7 @@ void draw_disc(uint16_t *pixels, int cx, int cy, int radius, uint16_t color)
 
 void draw_line(uint16_t *pixels, int x0, int y0, int x1, int y1, uint16_t color)
 {
+    const bool shallow = std::abs(y1 - y0) <= std::abs(x1 - x0);
     const int dx = std::abs(x1 - x0);
     const int sx = x0 < x1 ? 1 : -1;
     const int dy = -std::abs(y1 - y0);
@@ -77,7 +93,8 @@ void draw_line(uint16_t *pixels, int x0, int y0, int x1, int y1, uint16_t color)
     int error = dx + dy;
     while (true)
     {
-        set_pixel(pixels, x0, y0, color);
+        for (int thickness = -1; thickness < 3; ++thickness)
+            set_pixel(pixels, x0 + (shallow ? 0 : thickness), y0 + (shallow ? thickness : 0), color);
         if (x0 == x1 && y0 == y1)
             break;
         const int twice = 2 * error;
@@ -96,8 +113,8 @@ void draw_line(uint16_t *pixels, int x0, int y0, int x1, int y1, uint16_t color)
 
 struct Bounds
 {
-    int left = fluid_upscale::kSourceSize;
-    int top = fluid_upscale::kSourceSize;
+    int left = kCanvasSize;
+    int top = kCanvasSize;
     int right = -1;
     int bottom = -1;
 
@@ -160,7 +177,7 @@ esp_err_t MarbleLcd::init()
         (err = esp_lcd_panel_disp_on_off(panel_, true)) != ESP_OK)
         return err;
 
-    constexpr size_t kCanvasBytes = fluid_upscale::kSourceSize * fluid_upscale::kSourceSize * sizeof(uint16_t);
+    constexpr size_t kCanvasBytes = kCanvasSize * kCanvasSize * sizeof(uint16_t);
     background_ = static_cast<uint16_t *>(heap_caps_malloc(kCanvasBytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
     canvas_ = static_cast<uint16_t *>(heap_caps_malloc(kCanvasBytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
     if (background_ == nullptr || canvas_ == nullptr)
@@ -175,13 +192,13 @@ esp_err_t MarbleLcd::init()
 
     draw_background();
     std::memcpy(canvas_, background_, kCanvasBytes);
-    ESP_LOGI(kTag, "SH8601 initialized for Marble 116x116 partial rendering");
+    ESP_LOGI(kTag, "SH8601 initialized for Marble 466x466 native stripe rendering");
     return ESP_OK;
 }
 
 void MarbleLcd::draw_background()
 {
-    constexpr int kFullSize = fluid_upscale::kSourceSize;
+    constexpr int kFullSize = kCanvasSize;
     const float center = (kFullSize - 1) * 0.5f;
     for (int y = 0; y < kFullSize; ++y)
     {
@@ -191,7 +208,7 @@ void MarbleLcd::draw_background()
             const float dy = y - center;
             const float distance = std::hypot(dx, dy);
             uint16_t color = kBlack;
-            if (distance <= kBowlRadius - 2)
+            if (distance <= kBowlRadius - 8)
                 color = kBowlColor;
             else if (distance <= kBowlRadius)
                 color = kRimColor;
@@ -199,38 +216,32 @@ void MarbleLcd::draw_background()
         }
     }
 
-    for (int offset = -kBowlRadius + 3; offset <= kBowlRadius - 3; ++offset)
+    for (int offset = -kBowlRadius + 12; offset <= kBowlRadius - 12; ++offset)
     {
-        set_pixel(background_, kCenter + offset, kCenter, kAxisColor);
-        set_pixel(background_, kCenter, kCenter + offset, kAxisColor);
+        for (int thickness = -1; thickness < 3; ++thickness)
+        {
+            set_pixel(background_, kCenter + offset, kCenter + thickness, kAxisColor);
+            set_pixel(background_, kCenter + thickness, kCenter + offset, kAxisColor);
+        }
     }
-    draw_disc(background_, kCenter, kCenter, 2, kRimColor);
+    draw_disc(background_, kCenter, kCenter, 8, kRimColor);
 }
 
 esp_err_t MarbleLcd::submit_rows(int y, int rows)
 {
-    constexpr int kRowBytes = fluid_upscale::kRowBytes;
     int current_y = y;
     const int end_y = y + rows;
     while (current_y < end_y)
     {
-        int band_rows = std::min(kBandRows, end_y - current_y);
-        if (current_y + band_rows < fluid_upscale::kPanelSize)
-            band_rows &= ~3;
-        if (band_rows <= 0)
-            return ESP_ERR_INVALID_ARG;
-
+        const int band_rows = std::min(kBandRows, end_y - current_y);
         if (xSemaphoreTake(dma_sem_, pdMS_TO_TICKS(2000)) != pdTRUE)
             return ESP_ERR_TIMEOUT;
+
         uint16_t *band = bands_[next_band_];
-        fluid_upscale::detail::VectorStats stats{};
-        if (!fluid_upscale::upscale_stripe(canvas_, band, current_y, band_rows, kRowBytes, &stats))
-        {
-            xSemaphoreGive(dma_sem_);
-            return ESP_ERR_INVALID_ARG;
-        }
+        const uint16_t *src = canvas_ + current_y * kCanvasSize;
+        copy_rgb565_wire(band, src, static_cast<size_t>(band_rows) * kCanvasSize);
         const esp_err_t err = esp_lcd_panel_draw_bitmap(panel_, 0, current_y,
-                                                       fluid_upscale::kPanelSize, current_y + band_rows, band);
+                                                       kPanelSize, current_y + band_rows, band);
         if (err != ESP_OK)
         {
             xSemaphoreGive(dma_sem_);
@@ -255,7 +266,7 @@ esp_err_t MarbleLcd::render(const MarbleTelemetry &telemetry)
     const float ax = telemetry.acceleration[0] / 9.80665f;
     const float ay = telemetry.acceleration[1] / 9.80665f;
     const float horizontal = std::hypot(ax, ay);
-    const float arrow_length = std::min(22.0f, horizontal * 22.0f);
+    const float arrow_length = std::min(88.0f, horizontal * 88.0f);
     int arrow_x = kCenter;
     int arrow_y = kCenter;
     if (horizontal > 1e-3f)
@@ -267,8 +278,8 @@ esp_err_t MarbleLcd::render(const MarbleTelemetry &telemetry)
     Bounds dirty{};
     if (!rendered_)
     {
-        std::memcpy(canvas_, background_, fluid_upscale::kSourceSize * fluid_upscale::kSourceSize * sizeof(uint16_t));
-        dirty.include(0, 0, fluid_upscale::kSourceSize - 1, fluid_upscale::kSourceSize - 1);
+        std::memcpy(canvas_, background_, kCanvasSize * kCanvasSize * sizeof(uint16_t));
+        dirty.include(0, 0, kCanvasSize - 1, kCanvasSize - 1);
     }
     else
     {
@@ -284,33 +295,26 @@ esp_err_t MarbleLcd::render(const MarbleTelemetry &telemetry)
                       std::min(kCenter, arrow_y) - kDirtyPadding,
                       std::max(kCenter, arrow_x) + kDirtyPadding,
                       std::max(kCenter, arrow_y) + kDirtyPadding);
-        dirty.left = std::clamp(dirty.left, 0, fluid_upscale::kSourceSize - 1);
-        dirty.top = std::clamp(dirty.top, 0, fluid_upscale::kSourceSize - 1);
-        dirty.right = std::clamp(dirty.right, 0, fluid_upscale::kSourceSize - 1);
-        dirty.bottom = std::clamp(dirty.bottom, 0, fluid_upscale::kSourceSize - 1);
+        dirty.left = std::clamp(dirty.left, 0, kCanvasSize - 1);
+        dirty.top = std::clamp(dirty.top, 0, kCanvasSize - 1);
+        dirty.right = std::clamp(dirty.right, 0, kCanvasSize - 1);
+        dirty.bottom = std::clamp(dirty.bottom, 0, kCanvasSize - 1);
         for (int row = dirty.top; row <= dirty.bottom; ++row)
         {
-            std::memcpy(canvas_ + row * fluid_upscale::kSourceSize + dirty.left,
-                        background_ + row * fluid_upscale::kSourceSize + dirty.left,
+            std::memcpy(canvas_ + row * kCanvasSize + dirty.left,
+                        background_ + row * kCanvasSize + dirty.left,
                         static_cast<size_t>(dirty.right - dirty.left + 1) * sizeof(uint16_t));
         }
     }
 
     draw_line(canvas_, kCenter, kCenter, arrow_x, arrow_y, kGravityColor);
     draw_disc(canvas_, ball_x, ball_y, kBallRadius, kBallColor);
-    draw_disc(canvas_, ball_x - 1, ball_y - 1, 1, kBallHighlight);
+    draw_disc(canvas_, ball_x - 4, ball_y - 4, 4, kBallHighlight);
     last_ball_x_ = ball_x;
     last_ball_y_ = ball_y;
     last_arrow_x_ = arrow_x;
     last_arrow_y_ = arrow_y;
     rendered_ = true;
 
-    int panel_y = std::max(0, dirty.top * 4 - 4);
-    panel_y &= ~3;
-    int panel_end = std::min(fluid_upscale::kPanelSize, (dirty.bottom + 1) * 4 + 4);
-    if (panel_end < fluid_upscale::kPanelSize)
-        panel_end = (panel_end + 3) & ~3;
-    else
-        panel_end = fluid_upscale::kPanelSize;
-    return submit_rows(panel_y, panel_end - panel_y);
+    return submit_rows(dirty.top, dirty.bottom - dirty.top + 1);
 }

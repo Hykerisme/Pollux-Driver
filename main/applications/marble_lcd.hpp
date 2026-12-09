@@ -17,7 +17,7 @@ public:
     esp_err_t render(const MarbleTelemetry &telemetry);
 
 private:
-    static constexpr int kSize = 116;
+    static constexpr int kSize = 466;
     static constexpr int kPanelSize = 466;
     static constexpr int kBandRows = 40;
     static constexpr int kStripBytes = kPanelSize * kBandRows * sizeof(uint16_t);

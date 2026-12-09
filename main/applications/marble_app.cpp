@@ -179,10 +179,10 @@ void marble_haptics_task(void *)
     float phase = 0.0f;
     float impact_amplitude = 0.0f;
     int impact_samples_left = 0;
-    constexpr size_t kImpactSawFrequencyHz = 100;
-    constexpr size_t kImpactSawSamples = kHapticSampleRate / kImpactSawFrequencyHz;
+    constexpr size_t kImpactFirstCycleFrequencyHz = 100;
+    constexpr size_t kImpactFirstCycleSamples = kHapticSampleRate / kImpactFirstCycleFrequencyHz;
     constexpr size_t kImpactSineCycles = 3;
-    static_assert(kHapticSampleRate % kImpactSawFrequencyHz == 0);
+    static_assert(kHapticSampleRate % kImpactFirstCycleFrequencyHz == 0);
     size_t impact_sine_samples = 0;
     size_t impact_sample_index = 0;
     float impact_display_level = 0.0f;
@@ -211,7 +211,7 @@ void marble_haptics_task(void *)
                 impact_amplitude = std::max(impact_amplitude, 0.2f + 0.8f * impact.strength);
                 impact_sine_samples = static_cast<size_t>(std::lround(
                     kImpactSineCycles * kHapticSampleRate / feedback.haptic_frequency_hz));
-                impact_samples_left = static_cast<int>(kImpactSawSamples + impact_sine_samples);
+                impact_samples_left = static_cast<int>(kImpactFirstCycleSamples + impact_sine_samples);
                 impact_sample_index = 0;
                 // impact_samples_left = 0; //test
             }
@@ -249,15 +249,15 @@ void marble_haptics_task(void *)
                 float impact_sample = 0.0f;
                 if (impact_samples_left > 0)
                 {
-                    if (impact_sample_index < kImpactSawSamples)
+                    if (impact_sample_index < kImpactFirstCycleSamples)
                     {
-                        const float ramp = static_cast<float>(impact_sample_index) /
-                                           static_cast<float>(kImpactSawSamples - 1);
-                        impact_sample = impact_amplitude * (2.0f * ramp - 1.0f);
+                        const float sine_phase = 2.0f * kPi * static_cast<float>(impact_sample_index) /
+                                                 static_cast<float>(kImpactFirstCycleSamples - 1);
+                        impact_sample = impact_amplitude * std::sin(sine_phase);
                     }
                     else
                     {
-                        const size_t sine_index = impact_sample_index - kImpactSawSamples;
+                        const size_t sine_index = impact_sample_index - kImpactFirstCycleSamples;
                         const float progress = static_cast<float>(sine_index) /
                                                static_cast<float>(impact_sine_samples - 1);
                         const float envelope = std::exp(-2.0f * progress);
@@ -437,8 +437,19 @@ void setup_audio_and_haptics(i2c_master_bus_handle_t bus)
         ESP_LOGW(kTag, "AW86927 reset release unavailable: %s", esp_err_to_name(err));
         return;
     }
-    vTaskDelay(pdMS_TO_TICKS(10));
 
+    bool reset_output_enabled = false;
+    bool reset_level = false;
+    err = s_io_expander.read_pin_output(4, reset_output_enabled, reset_level);
+    ESP_LOGI(kTag, "AW86927 reset P4 readback err=%s output=%d level=%d",
+             esp_err_to_name(err), reset_output_enabled, reset_level);
+    if (err != ESP_OK || !reset_output_enabled || !reset_level)
+    {
+        ESP_LOGW(kTag, "AW86927 reset pin is not confirmed high");
+        return;
+    }
+
+    vTaskDelay(pdMS_TO_TICKS(10));
     err = s_motor.init(bus, Aw86927::kAddressAdLow);
     if (err != ESP_OK)
         err = s_motor.init(bus, Aw86927::kAddressAdHigh);
