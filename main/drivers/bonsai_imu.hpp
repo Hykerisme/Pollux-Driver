@@ -1,8 +1,7 @@
 // Real sensor variables for the Pollux Bonsai scene.
 //
-// The studio preview feeds expressions with simulated values
-// (imu_sim.cpp). On hardware the same variables come from the onboard
-// LSM6DS3TR-C IMU (I2C 0x6A):
+// The studio preview uses simulated values; hardware selects the onboard
+// LSM6DSV16XTR or LSM6DS3TR-C through menuconfig.
 //
 //   ${pitch}  accelerometer + gyro complementary filter (deg)
 //   ${roll}   accelerometer + gyro complementary filter (deg)
@@ -19,6 +18,25 @@
 
 #include "freertos/FreeRTOS.h"
 
+struct BonsaiImuMotion
+{
+    int16_t accel_raw[3]{};
+    int16_t gyro_raw[3]{};
+    float accel_g[3]{};
+    float gyro_dps[3]{};
+    int64_t timestamp_us = 0;
+};
+
+struct BonsaiImuQuaternion
+{
+    float x = 0.0f;
+    float y = 0.0f;
+    float z = 0.0f;
+    float w = 1.0f;
+    int64_t timestamp_us = 0;
+    bool valid = false;
+};
+
 struct BonsaiImuSample {
     float pitch = 0.0f;
     float roll = 0.0f;
@@ -30,6 +48,7 @@ struct BonsaiImuSample {
     float gy = 0.0f;
     float gz = 0.0f;
     float shake = 0.0f;
+    BonsaiImuQuaternion quaternion{};
 };
 
 class BonsaiImu {
@@ -37,7 +56,9 @@ public:
     // Configure I2C and the IMU. Safe to call when the chip is absent: the
     // demo then runs with a static "screen up" gravity vector.
     bool init();
+    bool read_motion(BonsaiImuMotion &motion);
     bool read_accel(int16_t (&xyz)[3]);
+    bool read_quaternion(BonsaiImuQuaternion &quaternion);
 
     // Read the sensor and advance the filters. Call at ~100 Hz.
     void update();
@@ -49,7 +70,9 @@ public:
     void nudge_shake(float amount);
 
 private:
+    bool configure_sflp();
     bool ready_ = false;
+    bool sflp_ready_ = false;
     int64_t last_us_ = 0;
     BonsaiImuSample state_{};
 

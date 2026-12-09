@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:," />
+    <title>钢珠圆盘物理模拟</title>
+  </head>
+  <body>
+    <div id="app"></div>
+
+    <div id="hud">
+      <div class="panel">
+        <h1>钢珠圆盘 · 物理调参</h1>
+        <div class="row"><span>速度</span><b id="stat-speed">0.00 m/s</b></div>
+        <div class="row"><span>碰撞</span><b id="stat-impacts">0</b></div>
+        <div class="row"><span>状态</span><b id="stat-state">空中</b></div>
+        <div class="row"><span>手柄</span><b id="stat-pad">未连接</b></div>
+      </div>
+      <div class="panel help">
+        <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 倾斜圆盘</div>
+        <div><kbd>方向键</kbd> 平移圆盘　<kbd>Q</kbd><kbd>E</kbd> 旋转</div>
+        <div><kbd>空格</kbd> 轻推钢珠　<kbd>R</kbd> 重新投球</div>
+        <div class="pad">手柄：左摇杆倾斜 · 右摇杆平移 · LB/RB 旋转 · A 轻推 · B 投球</div>
+      </div>
+      <button id="sound-hint" type="button">点击画面或按任意键启用声音</button>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

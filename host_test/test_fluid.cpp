@@ -196,12 +196,12 @@ static void check_haptic_test_wave()
     using namespace wall_haptic;
     const TestConfig defaults;
     assert(valid_test_config(defaults));
-    assert(test_frames(defaults) == 889);
-    assert(test_frames({50, 0, 220, 3, 0, 1}) == 291);
+    assert(test_frames(defaults) == 667);
+    assert(test_frames({50, 0, 220, 3, 0, 1}) == 219);
     assert(!valid_test_config({101, 180, 0, 8, 2, 0}));
     assert(!valid_test_config({50, 0, 0, 8, 2, 0}));
     assert(!valid_test_config({50, 180, 0, 2, 0, 3}));
-    assert(!valid_test_config({50, 4001, 0, 8, 2, 0}));
+    assert(!valid_test_config({50, kMaxTestFrequencyHz + 1, 0, 8, 2, 0}));
 
     TestPulse single({100, 180, 0, 4, 0, 0});
     TestPulse second_only({100, 0, 180, 4, 0, 0});

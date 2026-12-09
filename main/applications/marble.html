@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>电子弹珠</title>
+<style>
+:root{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#e8edf4;background:#0b1018;font-synthesis:none}*{box-sizing:border-box}body{margin:0;padding:clamp(16px,4vw,38px);max-width:1100px;margin-inline:auto}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px}h1{font-size:clamp(1.5rem,4vw,2.25rem);margin:0;letter-spacing:-.04em}.badge{display:flex;align-items:center;gap:8px;color:#aeb9ca;font-size:.85rem}.dot{width:9px;height:9px;border-radius:50%;background:#637083}.dot.live{background:#63e6a3;box-shadow:0 0 12px #63e6a377}.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(260px,1fr);gap:16px}.card{background:#131b27;border:1px solid #263244;border-radius:16px;padding:18px;min-width:0}.card h2{font-size:.88rem;text-transform:uppercase;letter-spacing:.1em;color:#9aabc1;margin:0 0 14px}.scene{padding:12px}.scene canvas{display:block;width:100%;height:auto;aspect-ratio:1.45;border-radius:10px;background:#0b121d}.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.metric{padding:12px;border:1px solid #263244;border-radius:11px;background:#101722}.label{font-size:.75rem;color:#95a5ba;margin-bottom:7px}.value{font-variant-numeric:tabular-nums;font-size:1rem;line-height:1.45;overflow-wrap:anywhere}.wide{grid-column:1/-1}.status{color:#aeb9ca}.ok{color:#63e6a3}.stale{color:#ffca72}.muted{color:#7f8da0;font-size:.8rem;margin-top:14px}.control{margin:0 0 16px;padding:12px;border:1px solid #263244;border-radius:11px;background:#101722}.control label{display:flex;justify-content:space-between;gap:12px;font-size:.8rem;color:#aeb9ca;margin-bottom:8px}.control input{width:100%;accent-color:#62d5d0}@media(max-width:720px){.grid{grid-template-columns:1fr}.scene canvas{aspect-ratio:1.25}}
+</style>
+</head>
+<body>
+<header class="top"><h1>电子弹珠</h1><div class="badge"><span class="dot" id="wifiDot"></span><span id="wifi">Wi-Fi 未连接</span></div></header>
+<main class="grid">
+<section class="card scene"><h2>弹珠模拟</h2><canvas id="scene" aria-label="钢珠在圆形盒内运动"></canvas></section>
+<section class="card"><h2>运动状态</h2><div class="control"><label for="gravityScale">重力倍率 <strong id="gravityValue">1.5×</strong></label><input id="gravityScale" type="range" min="0.5" max="3" step="0.1" value="1.5"></div><div class="stats">
+<div class="metric"><div class="label">加速度 · m/s²</div><div class="value" id="accel">—</div></div>
+<div class="metric"><div class="label">角速度 · °/s</div><div class="value" id="gyro">—</div></div>
+<div class="metric wide"><div class="label">姿态四元数 · w、x、y、z</div><div class="value" id="quat">—</div><div class="label" id="quatStatus">等待姿态数据</div></div>
+<div class="metric"><div class="label">小球速度 x/y/z · m/s</div><div class="value" id="velocity">—</div></div>
+<div class="metric"><div class="label">音效强度</div><div class="value" id="sound">—</div></div>
+<div class="metric wide"><div class="label">振动强度 · 滚动 + 沿壁 + 碰撞（RTP幅值）</div><div class="value" id="haptic">— + — + —</div></div>
+</div><div class="muted" id="updated">等待设备状态…</div></section>
+</main>
+<script>
+(()=>{
+const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d'),gravityControl=document.getElementById('gravityScale'),gravityValue=document.getElementById('gravityValue');let state={x:0,y:0},lastSeen=0;
+const el=id=>document.getElementById(id),fmt=n=>Number.isFinite(n)?n.toFixed(2):'—',vector=a=>Array.isArray(a)?a.map(fmt).join(' · '):'—';
+function draw(){const box=canvas.getBoundingClientRect(),dpr=window.devicePixelRatio||1,w=Math.max(1,box.width),h=Math.max(1,box.height);if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);const cx=w/2,cy=h/2,radius=Math.min(w*.42,h*.45);ctx.save();ctx.translate(cx,cy);ctx.strokeStyle='#62d5d0';ctx.lineWidth=3;ctx.shadowColor='#62d5d044';ctx.shadowBlur=12;ctx.beginPath();ctx.arc(0,0,radius,0,Math.PI*2);ctx.stroke();ctx.shadowBlur=0;const ballRadius=Math.max(10,radius*.06),limit=Math.max(1,radius-ballRadius),worldRadius=.9,x=Number(state.x)||0,y=Number(state.y)||0,scale=Math.min(1,worldRadius/Math.max(worldRadius,Math.hypot(x,y))),bx=x*scale/worldRadius*limit,by=-y*scale/worldRadius*limit,r=ballRadius;const g=ctx.createRadialGradient(bx-r*.35,by-r*.4,r*.12,bx,by,r);g.addColorStop(0,'#fff4c7');g.addColorStop(.35,'#ffba5e');g.addColorStop(1,'#c85832');ctx.fillStyle=g;ctx.beginPath();ctx.arc(bx,by,r,0,Math.PI*2);ctx.fill();ctx.restore()}
+async function poll(){try{const response=await fetch('/api/state',{cache:'no-store'});if(!response.ok)throw Error('HTTP '+response.status);const s=await response.json();state=s;lastSeen=Date.now();el('accel').textContent=vector(s.accel);el('gyro').textContent=vector(s.gyro);el('quat').textContent=vector(s.quaternion);const valid=!!s.quaternion_valid;el('quatStatus').textContent=valid?'有效':'数据已过期 / 不可用';el('quatStatus').className='label '+(valid?'ok':'stale');el('velocity').textContent=vector(s.velocity);el('sound').textContent=fmt(s.sound);el('haptic').textContent=fmt(s.rolling_haptic)+' + '+fmt(s.wall_haptic)+' + '+fmt(s.impact_haptic);if(document.activeElement!==gravityControl){gravityControl.value=Number(s.gravity_scale).toFixed(1);gravityValue.textContent=Number(s.gravity_scale).toFixed(1)+'×'}el('wifi').textContent=s.wifi_connected?'Wi-Fi 已连接':'Wi-Fi 未连接';el('wifiDot').classList.toggle('live',!!s.wifi_connected);el('updated').textContent='设备状态已更新';draw()}catch(_){if(Date.now()-lastSeen>2500){el('updated').textContent='设备状态不可用';el('wifi').textContent='设备无法访问';el('wifiDot').classList.remove('live')}}}
+gravityControl.addEventListener('input',()=>{gravityValue.textContent=Number(gravityControl.value).toFixed(1)+'×'});
+gravityControl.addEventListener('change',async()=>{try{const response=await fetch('/api/gravity',{method:'POST',headers:{'Content-Type':'text/plain'},body:gravityControl.value});if(!response.ok)throw Error('HTTP '+response.status);el('updated').textContent='重力倍率已更新'}catch(_){el('updated').textContent='重力设置失败'}});
+new ResizeObserver(draw).observe(canvas);draw();poll();setInterval(poll,50);
+})();
+</script>
+</body>
+</html>

@@ -1,6 +1,21 @@
 #include "bonsai_imu.hpp"
 
 #include "bonsai_math.h"
+#include "sdkconfig.h"
+
+#if CONFIG_POLLUX_IMU_LSM6DSV16XTR
+#include "lsm6dsv16xtr.hpp"
+#elif CONFIG_POLLUX_IMU_LSM6DS3TR_C
+#include "lsm6ds3tr_c.hpp"
+#else
+#error "Select an IMU in menuconfig"
+#endif
+
+#if CONFIG_POLLUX_IMU_LSM6DSV16XTR
+#include "lsm6dsv16x_sflp.hpp"
+#endif
+
+static_assert(imu_config::kAccelDataRegister == imu_config::kGyroDataRegister + 6);
 
 #include "driver/gpio.h"
 #include "driver/i2c_master.h"
@@ -17,45 +32,6 @@ const char *TAG = "bonsai_imu";
 constexpr gpio_num_t kImuScl = GPIO_NUM_48;
 constexpr gpio_num_t kImuSda = GPIO_NUM_47;
 constexpr uint8_t kImuAddr = 0x6A;
-
-// LSM6DSV16XTR
-constexpr uint8_t REG_WHO_AM_I = 0x0F;
-constexpr uint8_t VAL_WHO_AM_I = 0x70;
-constexpr uint8_t REG_CTRL1_XL = 0x10; // accelerometer ODR / full scale
-constexpr uint8_t REG_CTRL2_G = 0x11;  // gyroscope ODR / full scale
-constexpr uint8_t REG_CTRL3_C = 0x12;  // BDU + address auto-increment
-constexpr uint8_t REG_CTRL6_C = 0x15;  // Gyroscope full scale
-constexpr uint8_t REG_CTRL8_XL = 0x17; // Accelerometer full scale
-constexpr uint8_t VAL_CTRL1_XL = 0x06;
-constexpr uint8_t VAL_CTRL2_G = 0x06;
-constexpr uint8_t VAL_CTRL3_C = 0x44;
-constexpr uint8_t VAL_CTRL6_C = 0x02;
-constexpr uint8_t VAL_CTRL8_XL = 0x01;
-constexpr uint8_t REG_ACCEL_DATA = 0x28;
-constexpr uint8_t REG_GYRO_DATA = 0x22;
-// LSM6DSV16XTR: +/-4 g -> 0.122 mg/LSB
-//               +/-500 dps -> 17.50 mdps/LSB
-constexpr float kAccelScale = 0.000122f;
-constexpr float kGyroScale = 0.0175f;
-
-// LSM6DS3TR-C
-//  constexpr uint8_t kImuAddr = 0x6A;
-
-// constexpr uint8_t REG_WHO_AM_I = 0x0F;
-// constexpr uint8_t VAL_WHO_AM_I = 0x6A;
-// constexpr uint8_t VAL_WHO_AM_I = 0x69;
-// constexpr uint8_t REG_CTRL1_XL = 0x10;  // accelerometer ODR / full scale
-// constexpr uint8_t REG_CTRL2_G = 0x11;   // gyroscope ODR / full scale
-// constexpr uint8_t REG_CTRL3_C = 0x12;   // BDU + address auto-increment
-// constexpr uint8_t VAL_CTRL1_XL = 0x40;
-// constexpr uint8_t VAL_CTRL2_G = 0x40;
-// constexpr uint8_t VAL_CTRL3_C = 0x44;
-// constexpr uint8_t REG_ACCEL_DATA = 0x28;
-// constexpr uint8_t REG_GYRO_DATA = 0x22;
-
-// LSM6DS3TR-C: +/-2 g -> 0.061 mg/LSB, +/-250 dps -> 8.75 mdps/LSB.
-// constexpr float kAccelScale = 1.0f / 16384.0f;
-// constexpr float kGyroScale = 0.00875f;
 
 i2c_master_bus_handle_t s_bus = nullptr;
 i2c_master_dev_handle_t s_dev = nullptr;
@@ -75,6 +51,28 @@ int16_t le16(const uint8_t *p)
 {
     return static_cast<int16_t>(static_cast<uint16_t>(p[0]) | (static_cast<uint16_t>(p[1]) << 8));
 }
+
+#if CONFIG_POLLUX_IMU_LSM6DSV16XTR
+esp_err_t update_bits(uint8_t reg, uint8_t mask, uint8_t bits)
+{
+    uint8_t value = 0;
+    esp_err_t err = imu_read(reg, &value, 1);
+    if (err != ESP_OK)
+        return err;
+    value = static_cast<uint8_t>((value & ~mask) | (bits & mask));
+    return imu_write(reg, value);
+}
+
+constexpr uint8_t kRegFuncCfgAccess = 0x01;
+constexpr uint8_t kRegFifoCtrl3 = 0x09;
+constexpr uint8_t kRegFifoCtrl4 = 0x0A;
+constexpr uint8_t kRegFifoStatus1 = 0x1B;
+constexpr uint8_t kRegFifoDataTag = 0x78;
+constexpr uint8_t kRegEmbFuncEnableA = 0x04;
+constexpr uint8_t kRegEmbFuncFifoEnableA = 0x44;
+constexpr uint8_t kRegSflpOdr = 0x5E;
+constexpr uint8_t kFifoOverrun = 0x40;
+#endif
 
 } // namespace
 
@@ -107,53 +105,157 @@ bool BonsaiImu::init()
     }
 
     uint8_t who = 0;
-    err = imu_read(REG_WHO_AM_I, &who, 1);
-    ESP_LOGI(TAG, "WHO_AM_I=0x%02X err=%s", who, esp_err_to_name(err));
-    if (err != ESP_OK || (who != VAL_WHO_AM_I))
+    err = imu_read(imu_config::kWhoAmIRegister, &who, 1);
+    ESP_LOGI(TAG, "%s WHO_AM_I=0x%02X err=%s", imu_config::kName, who, esp_err_to_name(err));
+    if (err != ESP_OK || who != imu_config::kWhoAmI)
     {
-        ESP_LOGE(TAG, "IMU not detected; running without IMU");
+        ESP_LOGE(TAG, "%s not detected; running without IMU", imu_config::kName);
         return false;
     }
 
-    // 104 Hz output data rate, +/-2 g and +/-250 dps, BDU + auto-increment.
-    if (imu_write(REG_CTRL3_C, VAL_CTRL3_C) != ESP_OK || imu_write(REG_CTRL6_C, VAL_CTRL6_C) != ESP_OK ||
-        imu_write(REG_CTRL8_XL, VAL_CTRL8_XL) != ESP_OK || imu_write(REG_CTRL1_XL, VAL_CTRL1_XL) != ESP_OK ||
-        imu_write(REG_CTRL2_G, VAL_CTRL2_G) != ESP_OK)
+    for (const auto &reg : imu_config::kInitRegisters)
     {
-        ESP_LOGE(TAG, "IMU configuration failed");
-        return false;
+        if (imu_write(reg.reg, reg.value) != ESP_OK)
+        {
+            ESP_LOGE(TAG, "%s configuration failed", imu_config::kName);
+            return false;
+        }
     }
 
     last_us_ = esp_timer_get_time();
     ready_ = true;
-    ESP_LOGI(TAG, "IMU ready");
+    ESP_LOGI(TAG, "%s ready", imu_config::kName);
+    return true;
+}
+
+bool BonsaiImu::read_motion(BonsaiImuMotion &motion)
+{
+    uint8_t raw[12];
+    if (!ready_ || imu_read(imu_config::kGyroDataRegister, raw, sizeof(raw)) != ESP_OK)
+        return false;
+
+    for (int axis = 0; axis < 3; ++axis)
+    {
+        motion.gyro_raw[axis] = le16(&raw[axis * 2]);
+        motion.accel_raw[axis] = le16(&raw[6 + axis * 2]);
+        motion.gyro_dps[axis] = motion.gyro_raw[axis] * imu_config::kGyroScale;
+        motion.accel_g[axis] = motion.accel_raw[axis] * imu_config::kAccelScale;
+    }
+    motion.timestamp_us = esp_timer_get_time();
     return true;
 }
 
 bool BonsaiImu::read_accel(int16_t (&xyz)[3])
 {
-    uint8_t raw[6];
-    if (!ready_ || imu_read(REG_ACCEL_DATA, raw, sizeof(raw)) != ESP_OK)
+    BonsaiImuMotion motion;
+    if (!read_motion(motion))
+        return false;
+    for (int axis = 0; axis < 3; ++axis)
+        xyz[axis] = motion.accel_raw[axis];
+    return true;
+}
+
+bool BonsaiImu::configure_sflp()
+{
+#if CONFIG_POLLUX_IMU_LSM6DSV16XTR
+    if (!ready_)
+        return false;
+    if (sflp_ready_)
+        return true;
+
+    esp_err_t err = update_bits(kRegFifoCtrl3, 0xFF, 0x00);
+    if (err == ESP_OK)
+        err = update_bits(kRegFifoCtrl4, 0x07, 0x06);
+    if (err != ESP_OK)
     {
+        ESP_LOGE(TAG, "SFLP FIFO setup failed: %s", esp_err_to_name(err));
         return false;
     }
-    for (int axis = 0; axis < 3; ++axis)
+
+    uint8_t original_bank = 0;
+    err = imu_read(kRegFuncCfgAccess, &original_bank, 1);
+    if (err != ESP_OK)
+        return false;
+    const uint8_t embedded_bank = static_cast<uint8_t>((original_bank & ~0xC0U) | 0x80U);
+    err = imu_write(kRegFuncCfgAccess, embedded_bank);
+    if (err == ESP_OK)
+        err = update_bits(kRegEmbFuncFifoEnableA, 0x32, 0x02);
+    if (err == ESP_OK)
+        err = update_bits(kRegSflpOdr, 0x38, 0x08);
+    if (err == ESP_OK)
+        err = update_bits(kRegEmbFuncEnableA, 0x02, 0x02);
+
+    const esp_err_t restore_err = imu_write(kRegFuncCfgAccess, original_bank);
+    if (err != ESP_OK || restore_err != ESP_OK)
     {
-        xyz[axis] = le16(&raw[2 * axis]);
+        ESP_LOGE(TAG, "SFLP configuration failed: %s, restore: %s",
+                 esp_err_to_name(err), esp_err_to_name(restore_err));
+        return false;
     }
+
+    sflp_ready_ = true;
     return true;
+#else
+    return false;
+#endif
+}
+
+bool BonsaiImu::read_quaternion(BonsaiImuQuaternion &quaternion)
+{
+    portENTER_CRITICAL(&mux_);
+    quaternion = state_.quaternion;
+    portEXIT_CRITICAL(&mux_);
+#if CONFIG_POLLUX_IMU_LSM6DSV16XTR
+    if (!configure_sflp())
+        return false;
+
+    uint8_t status[2];
+    if (imu_read(kRegFifoStatus1, status, sizeof(status)) != ESP_OK)
+        return false;
+    const uint16_t count = static_cast<uint16_t>(status[0]) |
+                           (static_cast<uint16_t>(status[1] & 0x01U) << 8);
+    if ((status[1] & kFifoOverrun) != 0)
+        ESP_LOGW(TAG, "SFLP FIFO overrun");
+
+    BonsaiImuQuaternion latest{};
+    bool fresh = false;
+    uint8_t record[7];
+    for (uint16_t i = 0; i < count; ++i)
+    {
+        if (imu_read(kRegFifoDataTag, record, sizeof(record)) != ESP_OK)
+            return false;
+        lsm6dsv16x_sflp::Quaternion decoded{};
+        if (lsm6dsv16x_sflp::decode_game_rotation(record, decoded))
+        {
+            latest.x = decoded.x;
+            latest.y = decoded.y;
+            latest.z = decoded.z;
+            latest.w = decoded.w;
+            latest.timestamp_us = esp_timer_get_time();
+            latest.valid = true;
+            fresh = true;
+        }
+    }
+
+    portENTER_CRITICAL(&mux_);
+    if (fresh)
+        state_.quaternion = latest;
+    quaternion = state_.quaternion;
+    portEXIT_CRITICAL(&mux_);
+    return fresh;
+#else
+    (void)quaternion;
+    return false;
+#endif
 }
 
 void BonsaiImu::update()
 {
-    int16_t accel[3];
-    uint8_t gyro[6];
-    if (!read_accel(accel) || imu_read(REG_GYRO_DATA, gyro, sizeof(gyro)) != ESP_OK)
-    {
+    BonsaiImuMotion motion;
+    if (!read_motion(motion))
         return;
-    }
 
-    const int64_t now = esp_timer_get_time();
+    const int64_t now = motion.timestamp_us;
     float dt = static_cast<float>(now - last_us_) * 1e-6f;
     last_us_ = now;
     if (dt < 0.002f)
@@ -161,12 +263,12 @@ void BonsaiImu::update()
     if (dt > 0.1f)
         dt = 0.1f;
 
-    const float ax = accel[0] * kAccelScale;
-    const float ay = accel[1] * kAccelScale;
-    const float az = accel[2] * kAccelScale;
-    const float rx = le16(&gyro[0]) * kGyroScale;
-    const float ry = le16(&gyro[2]) * kGyroScale;
-    const float rz = le16(&gyro[4]) * kGyroScale;
+    const float ax = motion.accel_g[0];
+    const float ay = motion.accel_g[1];
+    const float az = motion.accel_g[2];
+    const float rx = motion.gyro_dps[0];
+    const float ry = motion.gyro_dps[1];
+    const float rz = motion.gyro_dps[2];
 
     // Normalize with a reciprocal (no FP division).
     const float norm = sqrtf(ax * ax + ay * ay + az * az);

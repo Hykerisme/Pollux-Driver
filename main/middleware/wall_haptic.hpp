@@ -6,7 +6,7 @@
 
 namespace wall_haptic
 {
-constexpr int kSampleRate = 16000;
+constexpr int kSampleRate = 12000;
 constexpr int kFullGain = 256;
 constexpr int kBalancedGainLimit = 72;
 constexpr int kMaxTestFrequencyHz = kSampleRate / 4;
@@ -186,7 +186,7 @@ private:
 class Mixer
 {
 public:
-    static constexpr int kHitRampFrames = 64;
+    static constexpr int kHitRampFrames = kSampleRate * 4 / 1000;
 
     explicit Mixer(int test_gain)
         : test_gain_(test_gain), limit_(std::max({kHitXPeakPcm, kHitYPeakPcm, 32767 * test_gain / kFullGain}))

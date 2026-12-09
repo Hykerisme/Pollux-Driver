@@ -6,10 +6,8 @@
 
 #include "driver/gpio.h"
 #include "driver/i2c_master.h"
-#include "driver/i2s_std.h"
 #include "driver/usb_serial_jtag.h"
 #include "driver/usb_serial_jtag_vfs.h"
-#include "esp_check.h"
 #include "esp_err.h"
 #include "esp_heap_caps.h"
 #include "esp_lcd_panel_io.h"
@@ -23,6 +21,8 @@
 #include "freertos/task.h"
 
 #include "bonsai_imu.hpp"
+#include "aw86927.hpp"
+#include "pi4ioe5v6408.hpp"
 #include "fluid_demo.hpp"
 #include "fluid_upscale.hpp"
 #include "wall_haptic.hpp"
@@ -108,9 +108,8 @@ static void panel_init()
     ESP_ERROR_CHECK(esp_lcd_panel_disp_on_off(s_panel, true));
 }
 
-static constexpr gpio_num_t kAmpEnable = GPIO_NUM_46;
-static constexpr int kHapticDmaFrames = 80;
-static constexpr int kHapticDmaMs = 1000 * kHapticDmaFrames / wall_haptic::kSampleRate;
+static constexpr int kHapticDmaMs = 10;
+static constexpr int kHapticDmaFrames = wall_haptic::kSampleRate * kHapticDmaMs / 1000;
 static constexpr int kHitStaleMs = 2 * kFramePeriodMs;
 static constexpr int kHitStaleBlocks = kHitStaleMs / kHapticDmaMs;
 static constexpr int kHitStepFrames = wall_haptic::kSampleRate * FluidDemo::kStepUs / 1000000;
@@ -122,70 +121,7 @@ struct HitBatch
     int count;
 };
 
-static constexpr uint8_t kDacVolumeReg = 0x32;
-static constexpr uint8_t kDacVolume = 160;
-static constexpr uint8_t kTestDacVolume = 156;
-static constexpr int kTestGainQ8 = [] {
-    // The ES8311 volume step is 0.5 dB; compensate digitally without changing other voices.
-    unsigned gain = 1U << 16;
-    for (int reg = kTestDacVolume; reg < kDacVolume; ++reg)
-        gain = (gain * 61870U + 32768U) >> 16;
-    return (gain + 128U) >> 8;
-}();
 static_assert(kHapticDmaFrames * 1000 % wall_haptic::kSampleRate == 0);
-
-static esp_err_t haptic_init(i2c_master_bus_handle_t bus, i2s_chan_handle_t &tx, i2c_master_dev_handle_t &codec)
-{
-    gpio_config_t amp_cfg = {};
-    amp_cfg.pin_bit_mask = 1ULL << kAmpEnable;
-    amp_cfg.mode = GPIO_MODE_INPUT_OUTPUT;
-    ESP_RETURN_ON_ERROR(gpio_set_level(kAmpEnable, 0), TAG, "disable PA");
-    ESP_RETURN_ON_ERROR(gpio_config(&amp_cfg), TAG, "configure PA");
-
-    i2s_chan_config_t chan = I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_0, I2S_ROLE_MASTER);
-    chan.dma_desc_num = 2;
-    chan.dma_frame_num = kHapticDmaFrames;
-    chan.auto_clear_after_cb = true;
-    ESP_RETURN_ON_ERROR(i2s_new_channel(&chan, &tx, nullptr), TAG, "allocate haptic TX");
-    i2s_std_config_t format = {};
-    format.clk_cfg = I2S_STD_CLK_DEFAULT_CONFIG(wall_haptic::kSampleRate);
-    format.slot_cfg = I2S_STD_PHILIPS_SLOT_DEFAULT_CONFIG(I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO);
-    format.gpio_cfg.mclk = GPIO_NUM_38;
-    format.gpio_cfg.bclk = GPIO_NUM_39;
-    format.gpio_cfg.ws = GPIO_NUM_40;
-    format.gpio_cfg.dout = GPIO_NUM_41;
-    format.gpio_cfg.din = I2S_GPIO_UNUSED;
-    ESP_RETURN_ON_ERROR(i2s_channel_init_std_mode(tx, &format), TAG, "configure haptic TX");
-    ESP_RETURN_ON_ERROR(i2s_channel_enable(tx), TAG, "start haptic clocks");
-
-    i2c_device_config_t dev = {};
-    dev.dev_addr_length = I2C_ADDR_BIT_LEN_7;
-    dev.device_address = 0x18;
-    dev.scl_speed_hz = 100000;
-    ESP_RETURN_ON_ERROR(i2c_master_bus_add_device(bus, &dev, &codec), TAG, "add ES8311");
-
-    // ES8311 DAC path from the board's audio demo: 4.096 MHz MCLK, 16 kHz/16-bit Philips, PA held off.
-    constexpr uint8_t setup[][2] = {
-        {0x44, 0x08}, {0x44, 0x08}, {0x01, 0x30},
-        {0x02, 0x00}, {0x03, 0x10}, {0x16, 0x24},
-        {0x04, 0x10}, {0x05, 0x00}, {0x0B, 0x00},
-        {0x0C, 0x00}, {0x10, 0x1F}, {0x11, 0x7F},
-        {0x00, 0x80}, {0x01, 0x3F}, {0x13, 0x10},
-        {0x1B, 0x0A}, {0x1C, 0x6A}, {0x44, 0x58},
-        {0x09, 0x0C}, {0x0A, 0x0C}, {0x04, 0x20},
-        {0x07, 0x00}, {0x08, 0xFF}, {0x06, 0x03},
-        {0x17, 0xBF}, {0x0E, 0x02}, {0x12, 0x00},
-        {0x14, 0x1A}, {0x0D, 0x01}, {0x15, 0x40},
-        {0x37, 0x08}, {0x45, 0x00}, {kDacVolumeReg, kDacVolume},
-        {0x31, 0x00},
-    };
-    for (const auto &reg : setup)
-        ESP_RETURN_ON_ERROR(i2c_master_transmit(codec, reg, sizeof(reg), 40), TAG, "initialize ES8311");
-    uint8_t volume = 0;
-    ESP_RETURN_ON_ERROR(i2c_master_transmit_receive(codec, &kDacVolumeReg, 1, &volume, 1, 40), TAG, "read ES8311 volume");
-    ESP_RETURN_ON_FALSE(volume == kDacVolume, ESP_ERR_INVALID_RESPONSE, TAG, "unexpected DAC readback %u", volume);
-    return ESP_OK;
-}
 
 static bool parse_haptic_test(const char *line, wall_haptic::TestConfig &config)
 {
@@ -226,127 +162,157 @@ static bool parse_haptic_test(const char *line, wall_haptic::TestConfig &config)
 
 static void haptic_task(void *arg)
 {
-    i2s_chan_handle_t tx = nullptr;
-    i2c_master_dev_handle_t codec = nullptr;
-    esp_err_t err = haptic_init(static_cast<i2c_master_bus_handle_t>(arg), tx, codec);
+    auto bus = static_cast<i2c_master_bus_handle_t>(arg);
+    Pi4ioe5v6408 io_expander;
+    esp_err_t err = io_expander.init(bus);
+    if (err == ESP_OK)
+        err = io_expander.set_pin_output(4, true);
     if (err == ESP_OK)
     {
-        usb_serial_jtag_driver_config_t usb_cfg = USB_SERIAL_JTAG_DRIVER_CONFIG_DEFAULT();
-        const auto usb_err = usb_serial_jtag_driver_install(&usb_cfg);
-        const bool serial_test = usb_err == ESP_OK;
-        if (serial_test)
-            usb_serial_jtag_vfs_use_driver();
-        else
-            ESP_LOGW(TAG, "USB haptic test unavailable: %s", esp_err_to_name(usb_err));
-        err = gpio_set_level(kAmpEnable, 1);
-        vTaskDelay(pdMS_TO_TICKS(20));
-        if (err == ESP_OK)
-            ESP_LOGI(TAG, "Haptic mixer ready: %d ms DMA blocks, DAC=%u; USB: "
-                          "haptic-test [amp%% primaryHz secondaryHz pulses decayCycles brakePulses]",
-                     kHapticDmaMs, kDacVolume);
+        bool output_enabled = false;
+        bool level = false;
+        err = io_expander.read_pin_output(4, output_enabled, level);
+        ESP_LOGI(TAG, "PI4IOE5V6408 P4 output_enabled=%d output_latch=%d err=%s",
+                 output_enabled, level, esp_err_to_name(err));
+        if (err == ESP_OK && (!output_enabled || !level))
+            err = ESP_ERR_INVALID_RESPONSE;
+    }
+    if (err != ESP_OK)
+    {
+        ESP_LOGW(TAG, "AW86927 reset release failed: %s", esp_err_to_name(err));
+        io_expander.deinit();
+        vTaskDelete(nullptr);
+        return;
+    }
+    vTaskDelay(pdMS_TO_TICKS(10));
 
-        wall_haptic::Mixer mixer(kTestGainQ8);
-        HitBatch hits{};
-        int hit_index = 0;
-        int hit_frames_left = 0;
-        int hit_stale_blocks = 0;
-        char command_line[112];
-        unsigned command_length = 0;
-        bool command_overflow = false;
-        bool tests_pending = false;
-        int16_t pcm[kHapticDmaFrames * 2];
-        const auto reply = [](const char *message) { usb_serial_jtag_write_bytes(message, std::strlen(message), 0); };
+    Aw86927 actuator;
+    err = actuator.init(bus, Aw86927::kAddressAdLow);
+    if (err != ESP_OK)
+        err = actuator.init(bus, Aw86927::kAddressAdHigh);
+    if (err != ESP_OK)
+    {
+        ESP_LOGW(TAG, "AW86927 not detected at 0x5A/0x5B: %s", esp_err_to_name(err));
+        (void)io_expander.set_pin_output(4, false);
+        actuator.deinit();
+        io_expander.deinit();
+        vTaskDelete(nullptr);
+        return;
+    }
 
-        while (err == ESP_OK)
+    usb_serial_jtag_driver_config_t usb_cfg = USB_SERIAL_JTAG_DRIVER_CONFIG_DEFAULT();
+    const auto usb_err = usb_serial_jtag_driver_install(&usb_cfg);
+    const bool serial_test = usb_err == ESP_OK;
+    if (serial_test)
+        usb_serial_jtag_vfs_use_driver();
+    else
+        ESP_LOGW(TAG, "USB haptic test unavailable: %s", esp_err_to_name(usb_err));
+
+    ESP_LOGI(TAG, "AW86927 RTP ready: %d Hz, %d ms blocks; USB: "
+                  "haptic-test [amp%% primaryHz secondaryHz pulses decayCycles brakePulses]",
+             wall_haptic::kSampleRate, kHapticDmaMs);
+
+    wall_haptic::Mixer mixer(wall_haptic::kFullGain);
+    HitBatch hits{};
+    int hit_index = 0;
+    int hit_frames_left = 0;
+    int hit_stale_blocks = 0;
+    char command_line[112];
+    unsigned command_length = 0;
+    bool command_overflow = false;
+    bool tests_pending = false;
+    uint8_t rtp_samples[kHapticDmaFrames];
+    TickType_t last_wake = xTaskGetTickCount();
+    const auto reply = [](const char *message) { usb_serial_jtag_write_bytes(message, std::strlen(message), 0); };
+
+    while (err == ESP_OK)
+    {
+        if (xQueueReceive(s_hit_gains, &hits, 0) == pdPASS)
         {
-            if (xQueueReceive(s_hit_gains, &hits, 0) == pdPASS)
-            {
-                hit_index = 0;
-                hit_frames_left = 0;
-                hit_stale_blocks = kHitStaleBlocks;
-            }
-            else if (hit_stale_blocks != 0 && --hit_stale_blocks == 0)
-            {
-                hits.count = 0;
-                mixer.set_hit({});
-            }
+            hit_index = 0;
+            hit_frames_left = 0;
+            hit_stale_blocks = kHitStaleBlocks;
+        }
+        else if (hit_stale_blocks != 0 && --hit_stale_blocks == 0)
+        {
+            hits.count = 0;
+            mixer.set_hit({});
+        }
 
-            int push_gain;
-            while (xQueueReceive(s_push_gains, &push_gain, 0) == pdPASS)
-                mixer.add_push(push_gain);
+        int push_gain;
+        while (xQueueReceive(s_push_gains, &push_gain, 0) == pdPASS)
+            mixer.add_push(push_gain);
 
-            if (serial_test)
+        if (serial_test)
+        {
+            char input[32];
+            const int count = usb_serial_jtag_read_bytes(input, sizeof(input), 0);
+            for (int i = 0; i < count; ++i)
             {
-                char input[32];
-                const int count = usb_serial_jtag_read_bytes(input, sizeof(input), 0);
-                for (int i = 0; i < count; ++i)
+                const char c = input[i];
+                if (c == '\r' || c == '\n')
                 {
-                    const char c = input[i];
-                    if (c == '\r' || c == '\n')
+                    if (command_overflow || command_length != 0)
                     {
-                        if (command_overflow || command_length != 0)
+                        command_line[command_length] = '\0';
+                        wall_haptic::TestConfig config;
+                        if (command_overflow || !parse_haptic_test(command_line, config))
+                            reply("haptic-test: invalid command or parameters\r\n");
+                        else if (!mixer.start_test(config))
+                            reply("haptic-test: both test voices are busy\r\n");
+                        else
                         {
-                            command_line[command_length] = '\0';
-                            wall_haptic::TestConfig config;
-                            if (command_overflow || !parse_haptic_test(command_line, config))
-                                reply("haptic-test: invalid command or parameters\r\n");
-                            else if (!mixer.start_test(config))
-                                reply("haptic-test: both test voices are busy\r\n");
-                            else
-                            {
-                                char message[144];
-                                std::snprintf(message, sizeof(message), "haptic-test: mixing amp=%d%% primary=%dHz "
-                                              "secondary=%dHz pulses=%d decay=%d brake=%d frames=%d\r\n",
-                                              config.amplitude_percent, config.primary_hz, config.secondary_hz,
-                                              config.pulse_count, config.decay_cycles, config.brake_pulses,
-                                              wall_haptic::test_frames(config));
-                                reply(message);
-                                tests_pending = true;
-                            }
+                            char message[144];
+                            std::snprintf(message, sizeof(message), "haptic-test: mixing amp=%d%% primary=%dHz "
+                                          "secondary=%dHz pulses=%d decay=%d brake=%d frames=%d\r\n",
+                                          config.amplitude_percent, config.primary_hz, config.secondary_hz,
+                                          config.pulse_count, config.decay_cycles, config.brake_pulses,
+                                          wall_haptic::test_frames(config));
+                            reply(message);
+                            tests_pending = true;
                         }
-                        command_length = 0;
-                        command_overflow = false;
                     }
-                    else if (c != '\0' && !command_overflow && command_length + 1 < sizeof(command_line))
-                        command_line[command_length++] = c;
-                    else
-                        command_overflow = true;
+                    command_length = 0;
+                    command_overflow = false;
                 }
-            }
-
-            for (int i = 0; i < kHapticDmaFrames; ++i)
-            {
-                if (hit_frames_left == 0 && hit_index < hits.count)
-                {
-                    mixer.set_hit(hits.gains[hit_index++]);
-                    hit_frames_left = kHitStepFrames;
-                }
-                if (hit_frames_left != 0)
-                    --hit_frames_left;
-                pcm[i * 2] = pcm[i * 2 + 1] = mixer.next();
-            }
-            size_t written = 0;
-            err = i2s_channel_write(tx, pcm, sizeof(pcm), &written, 30);
-            if (err == ESP_OK && written != sizeof(pcm))
-                err = ESP_FAIL;
-            if (err == ESP_OK && tests_pending && !mixer.test_active())
-            {
-                reply("haptic-test: I2S write OK\r\n");
-                tests_pending = false;
+                else if (c != '\0' && !command_overflow && command_length + 1 < sizeof(command_line))
+                    command_line[command_length++] = c;
+                else
+                    command_overflow = true;
             }
         }
+
+        bool active = false;
+        for (int i = 0; i < kHapticDmaFrames; ++i)
+        {
+            if (hit_frames_left == 0 && hit_index < hits.count)
+            {
+                mixer.set_hit(hits.gains[hit_index++]);
+                hit_frames_left = kHitStepFrames;
+            }
+            if (hit_frames_left != 0)
+                --hit_frames_left;
+            const int16_t sample = mixer.next();
+            rtp_samples[i] = static_cast<uint8_t>(static_cast<uint16_t>(sample) >> 8);
+            active |= sample != 0;
+        }
+
+        if (active)
+            err = actuator.write_rtp(rtp_samples, sizeof(rtp_samples));
+        if (err == ESP_OK && tests_pending && !mixer.test_active())
+        {
+            reply("haptic-test: RTP samples queued\r\n");
+            tests_pending = false;
+        }
+        if (err == ESP_OK)
+            vTaskDelayUntil(&last_wake, pdMS_TO_TICKS(kHapticDmaMs));
     }
-    gpio_set_level(kAmpEnable, 0);
+
     ESP_LOGW(TAG, "Haptic disabled: %s", esp_err_to_name(err));
-    if (codec != nullptr)
-        i2c_master_bus_rm_device(codec);
-    if (tx != nullptr)
-    {
-        i2s_chan_info_t info = {};
-        if (i2s_channel_get_info(tx, &info) == ESP_OK && info.is_enabled)
-            i2s_channel_disable(tx);
-        i2s_del_channel(tx);
-    }
+    (void)actuator.stop();
+    (void)io_expander.set_pin_output(4, false);
+    actuator.deinit();
+    io_expander.deinit();
     vTaskDelete(nullptr);
 }
 

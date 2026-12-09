@@ -1,0 +1,35 @@
+menu "Pollux Driver Configuration"
+
+choice POLLUX_APP
+    prompt "Application"
+    default POLLUX_APP_MARBLE
+
+config POLLUX_APP_FLUID
+    bool "Fluid demo"
+
+config POLLUX_APP_MARBLE
+    bool "Electronic marble"
+
+endchoice
+
+config POLLUX_WIFI_SSID
+    string "Marble Wi-Fi SSID"
+    default ""
+
+config POLLUX_WIFI_PASSWORD
+    string "Marble Wi-Fi password"
+    default ""
+
+choice POLLUX_IMU_MODEL
+    prompt "Onboard IMU model"
+    default POLLUX_IMU_LSM6DSV16XTR
+
+config POLLUX_IMU_LSM6DSV16XTR
+    bool "LSM6DSV16XTR"
+
+config POLLUX_IMU_LSM6DS3TR_C
+    bool "LSM6DS3TR-C"
+
+endchoice
+
+endmenu
