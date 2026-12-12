@@ -1,0 +1,1750 @@
+# Pollux Hybrid A+B Scene exported by Pollux Hybrid Exporter (Blender Add-on)
+# Stats: polys=6, culled=33, splits=0, ellipses=0, bitmasks=0, textures=0
+{
+ "title": "Scene",
+ "background": [
+  11,
+  15,
+  24
+ ],
+ "world_scale": 1.0,
+ "camera": {
+  "default_pitch": 28.0,
+  "default_yaw": 45.0
+ },
+ "textures": [],
+ "primitives": [
+  {
+   "id": 1,
+   "name": "Plane#0",
+   "type": "convex_poly",
+   "vertices": [
+    {
+     "x": 91.126,
+     "y": 107.748,
+     "z": -111.742,
+     "u": 0.409,
+     "v": 0.5
+    },
+    {
+     "x": -91.126,
+     "y": 91.126,
+     "z": -111.742,
+     "u": 0.0,
+     "v": 0.5
+    },
+    {
+     "x": -91.126,
+     "y": 91.126,
+     "z": 111.742,
+     "u": 0.0,
+     "v": 1.0
+    },
+    {
+     "x": 91.126,
+     "y": 107.748,
+     "z": 111.742,
+     "u": 0.409,
+     "v": 1.0
+    }
+   ],
+   "normal": [
+    -0.091,
+    0.996,
+    0.0
+   ],
+   "color": [
+    18,
+    159,
+    10,
+    255
+   ],
+   "backface_cull": true,
+   "use_lighting": true,
+   "draw_border": false,
+   "border_color": [
+    20,
+    26,
+    36,
+    255
+   ],
+   "detail_pass": false,
+   "z_bias": 0.0
+  },
+  {
+   "id": 2,
+   "name": "Plane#1",
+   "type": "convex_poly",
+   "vertices": [
+    {
+     "x": -91.126,
+     "y": -91.126,
+     "z": -111.742,
+     "u": 0.819,
+     "v": 0.5
+    },
+    {
+     "x": 91.126,
+     "y": -107.748,
+     "z": -111.742,
+     "u": 0.409,
+     "v": 0.5
+    },
+    {
+     "x": 91.126,
+     "y": -107.748,
+     "z": 111.742,
+     "u": 0.409,
+     "v": 1.0
+    },
+    {
+     "x": -91.126,
+     "y": -91.126,
+     "z": 111.742,
+     "u": 0.819,
+     "v": 1.0
+    }
+   ],
+   "normal": [
+    -0.091,
+    -0.996,
+    0.0
+   ],
+   "color": [
+    18,
+    159,
+    10,
+    255
+   ],
+   "backface_cull": true,
+   "use_lighting": true,
+   "draw_border": false,
+   "border_color": [
+    20,
+    26,
+    36,
+    255
+   ],
+   "detail_pass": false,
+   "z_bias": 0.0
+  },
+  {
+   "id": 3,
+   "name": "Plane#2",
+   "type": "convex_poly",
+   "vertices": [
+    {
+     "x": -91.126,
+     "y": 91.126,
+     "z": -111.742,
+     "u": 0.408,
+     "v": 0.0
+    },
+    {
+     "x": -91.126,
+     "y": -91.126,
+     "z": -111.742,
+     "u": 0.0,
+     "v": 0.0
+    },
+    {
+     "x": -91.126,
+     "y": -91.126,
+     "z": 111.742,
+     "u": 0.0,
+     "v": 0.5
+    },
+    {
+     "x": -91.126,
+     "y": 91.126,
+     "z": 111.742,
+     "u": 0.408,
+     "v": 0.5
+    }
+   ],
+   "normal": [
+    -1.0,
+    0.0,
+    -0.0
+   ],
+   "color": [
+    18,
+    159,
+    10,
+    255
+   ],
+   "backface_cull": true,
+   "use_lighting": true,
+   "draw_border": false,
+   "border_color": [
+    20,
+    26,
+    36,
+    255
+   ],
+   "detail_pass": false,
+   "z_bias": 0.0
+  },
+  {
+   "id": 4,
+   "name": "Cube#0",
+   "type": "convex_poly",
+   "vertices": [
+    {
+     "x": -6.594,
+     "y": 0.524,
+     "z": 23.135,
+     "u": 0.25,
+     "v": 0.048
+    },
+    {
+     "x": -50.62,
+     "y": -18.636,
+     "z": 23.135,
+     "u": 0.25,
+     "v": 0.298
+    },
+    {
+     "x": -31.46,
+     "y": -62.661,
+     "z": 23.135,
+     "u": 0.5,
+     "v": 0.298
+    },
+    {
+     "x": 12.565,
+     "y": -43.501,
+     "z": 23.135,
+     "u": 0.5,
+     "v": 0.048
+    }
+   ],
+   "normal": [
+    0.0,
+    -0.0,
+    1.0
+   ],
+   "color": [
+    255,
+    255,
+    255,
+    255
+   ],
+   "backface_cull": true,
+   "use_lighting": true,
+   "draw_border": false,
+   "border_color": [
+    20,
+    26,
+    36,
+    255
+   ],
+   "detail_pass": false,
+   "z_bias": 0.0
+  },
+  {
+   "id": 5,
+   "name": "Plane.002#0",
+   "type": "convex_poly",
+   "vertices": [
+    {
+     "x": 91.126,
+     "y": -107.484,
+     "z": -111.742,
+     "u": 1.01,
+     "v": 0.875
+    },
+    {
+     "x": 91.126,
+     "y": 107.484,
+     "z": -111.742,
+     "u": 1.01,
+     "v": 0.875
+    },
+    {
+     "x": 91.126,
+     "y": 107.484,
+     "z": 111.742,
+     "u": 1.01,
+     "v": -0.125
+    },
+    {
+     "x": 91.126,
+     "y": -107.484,
+     "z": 111.742,
+     "u": 1.01,
+     "v": -0.125
+    }
+   ],
+   "normal": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "color": [
+    255,
+    255,
+    255,
+    255
+   ],
+   "backface_cull": true,
+   "use_lighting": true,
+   "draw_border": false,
+   "border_color": [
+    20,
+    26,
+    36,
+    255
+   ],
+   "detail_pass": false,
+   "z_bias": 0.0
+  },
+  {
+   "id": 6,
+   "name": "Plane.002#1",
+   "type": "convex_poly",
+   "vertices": [
+    {
+     "x": -91.126,
+     "y": -91.126,
+     "z": 111.742,
+     "u": 0.194,
+     "v": -0.125
+    },
+    {
+     "x": 91.126,
+     "y": -107.484,
+     "z": 111.742,
+     "u": 1.01,
+     "v": -0.125
+    },
+    {
+     "x": 91.126,
+     "y": 107.484,
+     "z": 111.742,
+     "u": 1.01,
+     "v": -0.125
+    },
+    {
+     "x": -91.126,
+     "y": 91.126,
+     "z": 111.742,
+     "u": 0.194,
+     "v": -0.125
+    }
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "color": [
+    255,
+    255,
+    255,
+    255
+   ],
+   "backface_cull": true,
+   "use_lighting": true,
+   "draw_border": false,
+   "border_color": [
+    20,
+    26,
+    36,
+    255
+   ],
+   "detail_pass": false,
+   "z_bias": 0.0
+  }
+ ],
+ "view_table": {
+  "pitch_range": [
+   10.0,
+   60.0
+  ],
+  "pitch_cells": 8,
+  "yaw_range": [
+   -15.0,
+   105.0
+  ],
+  "yaw_cells": 16,
+  "cells": [
+   {
+    "draw": [
+     2,
+     5,
+     3,
+     1
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     4,
+     2,
+     5,
+     3,
+     1
+    ],
+    "test": [
+     2,
+     4
+    ],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     2,
+     4,
+     5,
+     3,
+     1
+    ],
+    "test": [
+     2,
+     4
+    ],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     4,
+     5,
+     3,
+     1
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     5,
+     3,
+     4,
+     1
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     3,
+     5,
+     4,
+     1
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     3,
+     5,
+     4,
+     1
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     3,
+     5,
+     4,
+     1
+    ],
+    "test": [],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     3,
+     5,
+     1,
+     4
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     3,
+     5,
+     1,
+     4
+    ],
+    "test": [],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     3,
+     5,
+     1,
+     4
+    ],
+    "test": [],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     3,
+     5,
+     1,
+     4
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     3,
+     1,
+     5,
+     4
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     3,
+     1,
+     5,
+     4
+    ],
+    "test": [
+     1
+    ],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     3,
+     0,
+     5,
+     4
+    ],
+    "test": [
+     0
+    ],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     3,
+     0,
+     5,
+     4
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     2,
+     5,
+     3,
+     1
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     4,
+     2,
+     5,
+     3,
+     1
+    ],
+    "test": [
+     2,
+     4
+    ],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     2,
+     4,
+     3,
+     5,
+     1
+    ],
+    "test": [
+     2,
+     4
+    ],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     4,
+     3,
+     5,
+     1
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     4,
+     3,
+     5,
+     1
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     3,
+     5,
+     4,
+     1
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     3,
+     5,
+     4,
+     1
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     3,
+     5,
+     4,
+     1
+    ],
+    "test": [],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     3,
+     5,
+     1,
+     4
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     3,
+     5,
+     1,
+     4
+    ],
+    "test": [],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     3,
+     5,
+     1,
+     4
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     3,
+     1,
+     5,
+     4
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     3,
+     1,
+     5,
+     4
+    ],
+    "test": [],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     3,
+     1,
+     5,
+     4
+    ],
+    "test": [
+     1
+    ],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     3,
+     0,
+     5,
+     4
+    ],
+    "test": [
+     0
+    ],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     3,
+     0,
+     5,
+     4
+    ],
+    "test": [],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     2,
+     3,
+     5,
+     1
+    ],
+    "test": [],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     4,
+     2,
+     3,
+     5,
+     1
+    ],
+    "test": [
+     2,
+     4
+    ],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     2,
+     4,
+     3,
+     5,
+     1
+    ],
+    "test": [
+     2,
+     4
+    ],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     4,
+     3,
+     5,
+     1
+    ],
+    "test": [],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     4,
+     3,
+     5,
+     1
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     3,
+     4,
+     5,
+     1
+    ],
+    "test": [],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     3,
+     4,
+     5,
+     1
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     3,
+     5,
+     4,
+     1
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     3,
+     5,
+     1,
+     4
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     3,
+     5,
+     1,
+     4
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     3,
+     1,
+     5,
+     4
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     3,
+     1,
+     5,
+     4
+    ],
+    "test": [],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     3,
+     1,
+     5,
+     4
+    ],
+    "test": [],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     3,
+     1,
+     5,
+     4
+    ],
+    "test": [
+     1
+    ],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     3,
+     0,
+     5,
+     4
+    ],
+    "test": [
+     0
+    ],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     3,
+     0,
+     5,
+     4
+    ],
+    "test": [],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     2,
+     3,
+     5,
+     1
+    ],
+    "test": [],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     4,
+     2,
+     3,
+     5,
+     1
+    ],
+    "test": [
+     2,
+     4
+    ],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     2,
+     4,
+     3,
+     5,
+     1
+    ],
+    "test": [
+     2,
+     4
+    ],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     4,
+     3,
+     5,
+     1
+    ],
+    "test": [],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     4,
+     3,
+     5,
+     1
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     3,
+     4,
+     5,
+     1
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     3,
+     4,
+     5,
+     1
+    ],
+    "test": [],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     3,
+     4,
+     5,
+     1
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     3,
+     1,
+     4,
+     5
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     3,
+     1,
+     5,
+     4
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     3,
+     1,
+     5,
+     4
+    ],
+    "test": [],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     3,
+     1,
+     5,
+     4
+    ],
+    "test": [],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     3,
+     1,
+     5,
+     4
+    ],
+    "test": [],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     3,
+     1,
+     5,
+     4
+    ],
+    "test": [
+     1
+    ],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     3,
+     0,
+     5,
+     4
+    ],
+    "test": [
+     0
+    ],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     3,
+     0,
+     5,
+     4
+    ],
+    "test": [],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     2,
+     3,
+     5,
+     1
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     4,
+     2,
+     3,
+     5,
+     1
+    ],
+    "test": [
+     2,
+     4
+    ],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     2,
+     4,
+     3,
+     5,
+     1
+    ],
+    "test": [
+     2,
+     4
+    ],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     4,
+     3,
+     5,
+     1
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     4,
+     3,
+     5,
+     1
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     3,
+     4,
+     5,
+     1
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     3,
+     4,
+     1,
+     5
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     3,
+     4,
+     1,
+     5
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     3,
+     1,
+     4,
+     5
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     3,
+     1,
+     4,
+     5
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     3,
+     1,
+     4,
+     5
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     3,
+     1,
+     4,
+     5
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     3,
+     1,
+     5,
+     4
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     3,
+     1,
+     5,
+     4
+    ],
+    "test": [
+     1
+    ],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     3,
+     0,
+     5,
+     4
+    ],
+    "test": [
+     0
+    ],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     3,
+     0,
+     5,
+     4
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     2,
+     3,
+     1,
+     5
+    ],
+    "test": [],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     4,
+     2,
+     3,
+     1,
+     5
+    ],
+    "test": [
+     2,
+     4
+    ],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     2,
+     4,
+     3,
+     1,
+     5
+    ],
+    "test": [
+     2,
+     4
+    ],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     4,
+     3,
+     1,
+     5
+    ],
+    "test": [],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     4,
+     3,
+     1,
+     5
+    ],
+    "test": [],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     4,
+     3,
+     1,
+     5
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     3,
+     4,
+     1,
+     5
+    ],
+    "test": [],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     3,
+     4,
+     1,
+     5
+    ],
+    "test": [],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     3,
+     1,
+     4,
+     5
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     3,
+     1,
+     4,
+     5
+    ],
+    "test": [],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     3,
+     1,
+     4,
+     5
+    ],
+    "test": [],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     3,
+     1,
+     4,
+     5
+    ],
+    "test": [],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     3,
+     1,
+     4,
+     5
+    ],
+    "test": [],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     3,
+     1,
+     4,
+     5
+    ],
+    "test": [
+     1
+    ],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     3,
+     0,
+     4,
+     5
+    ],
+    "test": [
+     0
+    ],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     3,
+     0,
+     4,
+     5
+    ],
+    "test": [],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     2,
+     3,
+     1,
+     5
+    ],
+    "test": [],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     4,
+     2,
+     3,
+     1,
+     5
+    ],
+    "test": [
+     2,
+     4
+    ],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     2,
+     4,
+     3,
+     1,
+     5
+    ],
+    "test": [
+     2,
+     4
+    ],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     4,
+     3,
+     1,
+     5
+    ],
+    "test": [],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     4,
+     3,
+     1,
+     5
+    ],
+    "test": [],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     4,
+     3,
+     1,
+     5
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     3,
+     4,
+     1,
+     5
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     3,
+     4,
+     1,
+     5
+    ],
+    "test": [],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     3,
+     1,
+     4,
+     5
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     3,
+     1,
+     4,
+     5
+    ],
+    "test": [],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     3,
+     1,
+     4,
+     5
+    ],
+    "test": [],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     3,
+     1,
+     4,
+     5
+    ],
+    "test": [],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     3,
+     1,
+     4,
+     5
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     1,
+     3,
+     4,
+     5
+    ],
+    "test": [
+     1
+    ],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     0,
+     3,
+     4,
+     5
+    ],
+    "test": [
+     0
+    ],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     3,
+     0,
+     4,
+     5
+    ],
+    "test": [],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     2,
+     3,
+     1,
+     5
+    ],
+    "test": [],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     4,
+     2,
+     3,
+     1,
+     5
+    ],
+    "test": [
+     2,
+     4
+    ],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     2,
+     4,
+     3,
+     1,
+     5
+    ],
+    "test": [
+     2,
+     4
+    ],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     4,
+     3,
+     1,
+     5
+    ],
+    "test": [],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     4,
+     3,
+     1,
+     5
+    ],
+    "test": [],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     4,
+     3,
+     1,
+     5
+    ],
+    "test": [],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     4,
+     3,
+     1,
+     5
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     3,
+     4,
+     1,
+     5
+    ],
+    "test": [],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     3,
+     1,
+     4,
+     5
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     3,
+     1,
+     4,
+     5
+    ],
+    "test": [],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     3,
+     1,
+     4,
+     5
+    ],
+    "test": [],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     3,
+     1,
+     4,
+     5
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     1,
+     3,
+     4,
+     5
+    ],
+    "test": [],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     1,
+     3,
+     4,
+     5
+    ],
+    "test": [
+     1
+    ],
+    "dynamic_sort": false
+   },
+   {
+    "draw": [
+     0,
+     3,
+     4,
+     5
+    ],
+    "test": [
+     0
+    ],
+    "dynamic_sort": true
+   },
+   {
+    "draw": [
+     3,
+     0,
+     4,
+     5
+    ],
+    "test": [],
+    "dynamic_sort": true
+   }
+  ]
+ }
+}

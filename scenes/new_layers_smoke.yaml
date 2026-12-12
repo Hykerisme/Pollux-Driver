@@ -1,0 +1,52 @@
+title: New Layers Smoke
+background: [0, 0, 0]
+world_scale: 1
+camera: {default_pitch: 35, default_yaw: 45}
+textures:
+  - {id: white, kind: white, size: 4}
+primitives:
+  - id: 1
+    name: A/B test
+    type: volume_pair
+    x: 0
+    y: 0
+    z: 0
+    w: 4
+    h: 4
+    scale: 20
+    blend_pitch: [0, 70]
+    deform_strength: 1
+    render_order: -1
+    slices:
+      - origin: [0, 0, 0]
+        normal: [0, 0, 1]
+        axis_u: [1, 0, 0]
+        axis_v: [0, 1, 0]
+        step: 8
+        color: [255, 20, 20, 180]
+        bitplanes_hex: ffff0000ffff0000
+      - origin: [0, 0, 0]
+        normal: [0, 1, 0]
+        axis_u: [1, 0, 0]
+        axis_v: [0, 0, 1]
+        step: 8
+        color: [20, 20, 255, 180]
+        bitplanes_hex: 0f0f0f0f0f0f0f0f
+  - id: 2
+    name: Post plane
+    type: postproc_layer
+    render_order: 255
+    x: 0
+    y: 0
+    z: 0
+    layers: 2
+    spacing: 5
+    deform_strength: 1
+    blend: screen
+    texture: white
+    color: [80, 120, 255, 160]
+    vertices:
+      - {x: -40, y: 0, z: -20, u: 0, v: 0}
+      - {x: 40, y: 0, z: -20, u: 1, v: 0}
+      - {x: 40, y: 0, z: 20, u: 1, v: 1}
+      - {x: -40, y: 0, z: 20, u: 0, v: 1}

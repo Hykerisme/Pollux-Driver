@@ -71,6 +71,7 @@ struct VectorStats
     uint32_t covered_pixels = 0;
 };
 
+// The ESP32-S3 GCC TIE ABI reserves q0 from compiler allocation; keep each use self-contained.
 #if defined(CONFIG_IDF_TARGET_ESP32S3) && defined(__XTENSA__) && !defined(FLUID_UPSCALE_DISABLE_S3_SIMD)
 template<class Stats>
 struct S3Simd
@@ -84,9 +85,10 @@ struct S3Simd
         const uint16_t wire_a = __builtin_bswap16(a);
         if (a == b)
         {
+            const uint16_t *color = &wire_a;
             asm volatile("ee.vldbc.16 q0, %[color]\n\t"
                          "ee.vst.128.ip q0, %[out], 0"
-                         : : [out] "r"(out), [color] "r"(&wire_a) : "memory");
+                         : [color] "+&r"(color) : [out] "r"(out) : "memory");
         }
         else
         {
@@ -99,8 +101,11 @@ struct S3Simd
                          "ee.vst.128.ip q0, %[out], 0"
                          : : [out] "r"(out), [x] "r"(x), [y] "r"(y) : "memory");
         }
-        stats->writes++;
-        stats->covered_pixels += 8;
+        if (stats != nullptr)
+        {
+            stats->writes++;
+            stats->covered_pixels += 8;
+        }
     }
 };
 #endif
@@ -168,7 +173,8 @@ inline void regular_span(const uint16_t *src, unsigned char *row, int x, int end
 }
 
 template<class Writer>
-inline bool upscale(const uint16_t *src, void *dst, int y, int rows, int row_stride, Writer writer)
+inline bool upscale(const uint16_t *src, void *dst, int y, int rows, int row_stride, Writer writer,
+                    const uint16_t *background = nullptr)
 {
     if (y < 0 || y > kPanelSize || rows < 0 || rows > kPanelSize - y)
         return false;
@@ -183,6 +189,15 @@ inline bool upscale(const uint16_t *src, void *dst, int y, int rows, int row_str
     {
         const int left = kCircleLeft[y < kHalf ? y : kPanelSize - 1 - y];
         const int right = kPanelSize - left;
+        if (background != nullptr)
+        {
+#if defined(FLUID_UPSCALE_VECTOR_ONLY)
+            store_pixels(row, *background, kPanelSize);
+#else
+            store_pixels(row, *background, left);
+            store_pixels(row + 2 * right, *background, kPanelSize - right);
+#endif
+        }
         const auto *src_row = src + source_index(y) * kSourceSize;
         if (left < kCenterBegin)
             regular_span(src_row, row, left, kCenterBegin, 0, writer);
@@ -205,6 +220,21 @@ inline bool upscale_stripe(const uint16_t *src, void *dst, int y, int rows, int 
 #else
     (void)stats;
     return detail::upscale(src, dst, y, rows, row_stride, detail::Scalar{});
+#endif
+}
+
+inline bool upscale_stripe_with_background(const uint16_t *src, void *dst, int y, int rows,
+                                           uint16_t background, int row_stride = kRowBytes,
+                                           detail::VectorStats *stats = nullptr)
+{
+#if defined(FLUID_UPSCALE_DISABLE_S3_SIMD)
+    return detail::upscale(src, dst, y, rows, row_stride, detail::Scalar{}, &background);
+#elif defined(CONFIG_IDF_TARGET_ESP32S3) && defined(__XTENSA__)
+    return detail::upscale(src, dst, y, rows, row_stride,
+                           detail::S3Simd<detail::VectorStats>{stats}, &background);
+#else
+    (void)stats;
+    return detail::upscale(src, dst, y, rows, row_stride, detail::Scalar{}, &background);
 #endif
 }
 } // namespace fluid_upscale

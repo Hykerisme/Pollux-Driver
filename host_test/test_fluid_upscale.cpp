@@ -99,10 +99,94 @@ Bytes check_stripe(const Canvas &src, int y, int rows, unsigned residue, int vec
         require(different > 0, "mixed-color cases not exercised");
     return Bytes(out, out + rows * RowBytes);
 }
+
+Bytes check_background_stripe(const Canvas &src, int y, int rows, unsigned residue,
+                             uint16_t background, int stride = RowBytes)
+{
+    Bytes reference(rows * stride + 64, Guard);
+    Bytes actual(rows * stride + 64, Guard);
+#if !defined(FLUID_UPSCALE_VECTOR_ONLY)
+    Bytes vector_bytes(rows * stride + 64, Guard);
+#endif
+    const auto aligned_start = [residue](Bytes &bytes) {
+        const auto addr = reinterpret_cast<uintptr_t>(bytes.data() + 1);
+        return 1 + ((residue - addr) & 15u);
+    };
+    const int reference_start = aligned_start(reference);
+    const int actual_start = aligned_start(actual);
+#if !defined(FLUID_UPSCALE_VECTOR_ONLY)
+    const int vector_start = aligned_start(vector_bytes);
+#endif
+    const auto initialize_background = [&](Bytes &bytes, int start) {
+        for (int j = 0; j < rows; ++j)
+            for (int x = 0; x < P; ++x)
+            {
+                const size_t offset = static_cast<size_t>(start) +
+                                      static_cast<size_t>(j) * stride + 2 * x;
+                bytes[offset] = static_cast<unsigned char>(background >> 8);
+                bytes[offset + 1] = static_cast<unsigned char>(background);
+            }
+    };
+    initialize_background(reference, reference_start);
+    initialize_background(actual, actual_start);
+#if !defined(FLUID_UPSCALE_VECTOR_ONLY)
+    initialize_background(vector_bytes, vector_start);
+#endif
+
+    require(fluid_upscale::upscale_stripe(src.data(), reference.data() + reference_start,
+                                          y, rows, stride), "background reference rejected");
+    require(fluid_upscale::upscale_stripe_with_background(src.data(), actual.data() + actual_start,
+                                                          y, rows, background, stride),
+            "background stripe rejected");
+#if !defined(FLUID_UPSCALE_VECTOR_ONLY)
+    int same = 0, different = 0;
+    require(fluid_upscale::detail::upscale(src.data(), vector_bytes.data() + vector_start,
+                                           y, rows, stride, CheckVector{same, different},
+                                           &background), "background vector stripe rejected");
+#endif
+
+    for (int j = 0; j < rows; ++j)
+    {
+        const size_t offset = static_cast<size_t>(j) * stride;
+        require(std::equal(reference.begin() + reference_start + offset,
+                           reference.begin() + reference_start + offset + stride,
+                           actual.begin() + actual_start + offset),
+                "background stripe differs from full-fill reference");
+#if !defined(FLUID_UPSCALE_VECTOR_ONLY)
+        require(std::equal(reference.begin() + reference_start + offset,
+                           reference.begin() + reference_start + offset + stride,
+                           vector_bytes.begin() + vector_start + offset),
+                "background vector stripe differs from reference");
+#endif
+    }
+    require(std::all_of(reference.begin(), reference.begin() + reference_start,
+                        [](auto b) { return b == Guard; }) &&
+            std::all_of(actual.begin(), actual.begin() + actual_start,
+                        [](auto b) { return b == Guard; }), "background stripe wrote before destination");
+#if !defined(FLUID_UPSCALE_VECTOR_ONLY)
+    require(std::all_of(vector_bytes.begin(), vector_bytes.begin() + vector_start,
+                        [](auto b) { return b == Guard; }), "background vector wrote before destination");
+#endif
+    require(std::all_of(reference.begin() + reference_start + rows * stride, reference.end(),
+                        [](auto b) { return b == Guard; }) &&
+            std::all_of(actual.begin() + actual_start + rows * stride, actual.end(),
+                        [](auto b) { return b == Guard; }), "background stripe wrote after destination");
+#if !defined(FLUID_UPSCALE_VECTOR_ONLY)
+    require(std::all_of(vector_bytes.begin() + vector_start + rows * stride, vector_bytes.end(),
+                        [](auto b) { return b == Guard; }), "background vector wrote after destination");
+#endif
+    return Bytes(actual.begin() + actual_start, actual.begin() + actual_start + rows * stride);
+}
 } // namespace
 
 int main()
 {
+#if defined(FLUID_UPSCALE_VECTOR_ONLY)
+    Canvas canvas(S * S, 0x1234);
+    check_background_stripe(canvas, 0, P, 0, 0x5678);
+    std::puts("fluid_upscale vector-only background: test passed");
+    return 0;
+#else
     Canvas canvas(S * S);
     for (uint16_t color : {0x0000, 0xffff, 0xf800, 0x07e0, 0x001f})
     {
@@ -116,6 +200,22 @@ int main()
     const auto full = check_stripe(canvas, 0, P, 0, 2);
     for (unsigned residue = 1; residue < 16; ++residue)
         check_stripe(canvas, 0, P, residue, 2);
+
+    for (uint16_t background : {0x0000, 0xffff, 0x1234})
+    {
+        const auto background_full = check_background_stripe(canvas, 0, P, 0, background);
+        check_background_stripe(canvas, 0, P, 7, background);
+        for (int y = 0; y < P;)
+        {
+            const int rows = std::min(40, P - y);
+            const auto stripe = check_background_stripe(canvas, y, rows, rng() % 16, background);
+            require(std::equal(stripe.begin(), stripe.end(),
+                               background_full.begin() + static_cast<size_t>(y) * RowBytes),
+                    "background stripe differs from full frame");
+            y += rows;
+        }
+    }
+    check_background_stripe(canvas, 0, 4, 5, 0x1234, RowBytes + 12);
 
     // Same buffer convention as the app: 40 rows, then 26 at the bottom.
     // Also test other four-row partitions and the smallest two-row tail.
@@ -157,13 +257,34 @@ int main()
 
     Bytes untouched(4 * RowBytes, Guard);
     for (int y : {-1, 1, P, P + 1, std::numeric_limits<int>::max()})
+    {
         require(!fluid_upscale::upscale_stripe(canvas.data(), untouched.data(), y, 4), "invalid start accepted");
+        require(!fluid_upscale::upscale_stripe_with_background(canvas.data(), untouched.data(), y, 4, 0x1234),
+                "background invalid start accepted");
+    }
     for (int rows : {-1, 1, 2, 3, 5, std::numeric_limits<int>::max()})
+    {
         require(!fluid_upscale::upscale_stripe(canvas.data(), untouched.data(), 0, rows), "invalid length accepted");
+        require(!fluid_upscale::upscale_stripe_with_background(canvas.data(), untouched.data(), 0, rows, 0x1234),
+                "background invalid length accepted");
+    }
+    require(!fluid_upscale::upscale_stripe_with_background(canvas.data(), untouched.data(), 0, 4,
+                                                          0x1234, RowBytes - 2),
+            "background short stride accepted");
+    require(!fluid_upscale::upscale_stripe_with_background(canvas.data(), untouched.data(), 0, 4,
+                                                          0x1234, RowBytes + 1),
+            "background odd stride accepted");
     require(!fluid_upscale::upscale_stripe(nullptr, untouched.data(), 0, 4), "null source accepted");
+    require(!fluid_upscale::upscale_stripe_with_background(nullptr, untouched.data(), 0, 4, 0x1234),
+            "background null source accepted");
     require(!fluid_upscale::upscale_stripe(canvas.data(), nullptr, 0, 4), "null destination accepted");
+    require(!fluid_upscale::upscale_stripe_with_background(canvas.data(), nullptr, 0, 4, 0x1234),
+            "background null destination accepted");
     require(fluid_upscale::upscale_stripe(nullptr, nullptr, P, 0), "empty stripe rejected");
+    require(fluid_upscale::upscale_stripe_with_background(nullptr, nullptr, P, 0, 0x1234),
+            "empty background stripe rejected");
     require(std::all_of(untouched.begin(), untouched.end(), [](unsigned char b) { return b == Guard; }),
             "invalid call wrote output");
     std::puts("fluid_upscale: all tests passed");
+#endif
 }

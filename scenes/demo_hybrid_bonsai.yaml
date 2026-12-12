@@ -1,0 +1,366 @@
+# Pollux Hybrid A+B Bonsai Scene Format (Blender Exporter Target)
+# - World axes follow Blender: +X right, +Y depth, +Z up
+# - Camera: orthographic projection, gravity-derived X/Y tilt + 45°-centered windowed gyro-Z
+# - Primitives: convex_poly (with affine UV + optional vertex expr), bitmask_1bit (8 frames/views/slices per byte), ellipse
+
+title: "微光盆景 (A+B混合演示)"
+background: [11, 15, 24]
+world_scale: 1.0
+
+camera:
+  default_pitch: 28.0
+  default_yaw: 45.0
+
+textures:
+  - id: ceramic
+    kind: ceramic
+    size: 32
+  - id: soil
+    kind: soil
+    size: 32
+  - id: bark
+    kind: bark
+    size: 32
+  - id: moss
+    kind: moss
+    size: 32
+
+primitives:
+  - id: 1
+    name: "底座投影"
+    type: ellipse
+    x: 0.0
+    y: 0.0
+    z: -88.0
+    rx: 74.0
+    ry: 44.0
+    color: [6, 9, 15, 210]
+    z_bias: -10.0
+
+  # --- Tapered ceramic pot: 6 convex quads with backface culling ---
+  - id: 2
+    name: "花盆-前(-Y)"
+    type: convex_poly
+    texture: ceramic
+    color: [225, 228, 232, 255]
+    backface_cull: true
+    use_lighting: true
+    draw_border: true
+    border_color: [22, 26, 32, 255]
+    detail_pass: true
+    vertices:
+      - { x: -52.0, y: -40.0, z: -84.0, u: 0.0, v: 1.0 }
+      - { x:  52.0, y: -40.0, z: -84.0, u: 1.0, v: 1.0 }
+      - { x:  66.0, y: -50.0, z: -34.0, u: 1.0, v: 0.0 }
+      - { x: -66.0, y: -50.0, z: -34.0, u: 0.0, v: 0.0 }
+
+  - id: 3
+    name: "花盆-右(+X)"
+    type: convex_poly
+    texture: ceramic
+    color: [210, 216, 222, 255]
+    backface_cull: true
+    use_lighting: true
+    draw_border: true
+    border_color: [22, 26, 32, 255]
+    detail_pass: true
+    vertices:
+      - { x: 52.0, y: -40.0, z: -84.0, u: 0.0, v: 1.0 }
+      - { x: 52.0, y:  40.0, z: -84.0, u: 1.0, v: 1.0 }
+      - { x: 66.0, y:  50.0, z: -34.0, u: 1.0, v: 0.0 }
+      - { x: 66.0, y: -50.0, z: -34.0, u: 0.0, v: 0.0 }
+
+  - id: 4
+    name: "花盆-后(+Y)"
+    type: convex_poly
+    texture: ceramic
+    color: [195, 200, 208, 255]
+    backface_cull: true
+    use_lighting: true
+    draw_border: true
+    border_color: [22, 26, 32, 255]
+    detail_pass: true
+    vertices:
+      - { x:  52.0, y: 40.0, z: -84.0, u: 0.0, v: 1.0 }
+      - { x: -52.0, y: 40.0, z: -84.0, u: 1.0, v: 1.0 }
+      - { x: -66.0, y: 50.0, z: -34.0, u: 1.0, v: 0.0 }
+      - { x:  66.0, y: 50.0, z: -34.0, u: 0.0, v: 0.0 }
+
+  - id: 5
+    name: "花盆-左(-X)"
+    type: convex_poly
+    texture: ceramic
+    color: [205, 210, 218, 255]
+    backface_cull: true
+    use_lighting: true
+    draw_border: true
+    border_color: [22, 26, 32, 255]
+    detail_pass: true
+    vertices:
+      - { x: -52.0, y:  40.0, z: -84.0, u: 0.0, v: 1.0 }
+      - { x: -52.0, y: -40.0, z: -84.0, u: 1.0, v: 1.0 }
+      - { x: -66.0, y: -50.0, z: -34.0, u: 1.0, v: 0.0 }
+      - { x: -66.0, y:  50.0, z: -34.0, u: 0.0, v: 0.0 }
+
+  - id: 6
+    name: "花盆-底面(-Z)"
+    type: convex_poly
+    texture: ceramic
+    color: [140, 145, 152, 255]
+    backface_cull: true
+    use_lighting: true
+    draw_border: false
+    detail_pass: false
+    vertices:
+      - { x: -52.0, y:  40.0, z: -84.0, u: 0.0, v: 1.0 }
+      - { x:  52.0, y:  40.0, z: -84.0, u: 1.0, v: 1.0 }
+      - { x:  52.0, y: -40.0, z: -84.0, u: 1.0, v: 0.0 }
+      - { x: -52.0, y: -40.0, z: -84.0, u: 0.0, v: 0.0 }
+
+  - id: 7
+    name: "花盆-顶缘(+Z)"
+    type: convex_poly
+    texture: ceramic
+    color: [236, 240, 244, 255]
+    backface_cull: true
+    use_lighting: true
+    draw_border: true
+    border_color: [22, 26, 32, 255]
+    detail_pass: true
+    vertices:
+      - { x: -66.0, y: -50.0, z: -34.0, u: 0.0, v: 1.0 }
+      - { x:  66.0, y: -50.0, z: -34.0, u: 1.0, v: 1.0 }
+      - { x:  66.0, y:  50.0, z: -34.0, u: 1.0, v: 0.0 }
+      - { x: -66.0, y:  50.0, z: -34.0, u: 0.0, v: 0.0 }
+
+  - id: 8
+    name: "盆土层"
+    type: convex_poly
+    texture: soil
+    color: [255, 255, 255, 255]
+    backface_cull: true
+    use_lighting: true
+    draw_border: true
+    border_color: [26, 22, 18, 255]
+    detail_pass: true
+    vertices:
+      - { x: -58.0, y: -42.0, z: -33.2, u: 0.0, v: 1.0 }
+      - { x:  58.0, y: -42.0, z: -33.2, u: 1.0, v: 1.0 }
+      - { x:  58.0, y:  42.0, z: -33.2, u: 1.0, v: 0.0 }
+      - { x: -58.0, y:  42.0, z: -33.2, u: 0.0, v: 0.0 }
+
+  - id: 9
+    name: "青苔垫"
+    type: convex_poly
+    texture: moss
+    color: [230, 250, 225, 255]
+    backface_cull: true
+    use_lighting: true
+    draw_border: false
+    detail_pass: true
+    vertices:
+      - { x: -20.0, y: -26.0, z: -32.6, u: 0.0, v: 1.0 }
+      - { x:  48.0, y: -24.0, z: -32.6, u: 1.0, v: 1.0 }
+      - { x:  44.0, y:  24.0, z: -32.6, u: 1.0, v: 0.0 }
+      - { x: -10.0, y:  28.0, z: -32.6, u: 0.0, v: 0.0 }
+
+  # --- Low-poly trunk prism segment 1 & 2 ---
+  - id: 10
+    name: "主干下段-前"
+    type: convex_poly
+    texture: bark
+    color: [255, 245, 238, 255]
+    backface_cull: true
+    use_lighting: true
+    draw_border: true
+    detail_pass: true
+    vertices:
+      - { x: -10.0, y: -10.0, z: -33.0, u: 0.0, v: 1.0 }
+      - { x:  10.0, y: -10.0, z: -33.0, u: 1.0, v: 1.0 }
+      - { x:  -1.0, y:  -7.0, z:  12.0, u: 1.0, v: 0.0 }
+      - { x: -18.0, y:  -7.0, z:  12.0, u: 0.0, v: 0.0 }
+
+  - id: 11
+    name: "主干下段-右"
+    type: convex_poly
+    texture: bark
+    color: [245, 235, 228, 255]
+    backface_cull: true
+    use_lighting: true
+    draw_border: true
+    detail_pass: true
+    vertices:
+      - { x: 10.0, y: -10.0, z: -33.0, u: 0.0, v: 1.0 }
+      - { x: 10.0, y:  10.0, z: -33.0, u: 1.0, v: 1.0 }
+      - { x: -1.0, y:   8.0, z:  12.0, u: 1.0, v: 0.0 }
+      - { x: -1.0, y:  -7.0, z:  12.0, u: 0.0, v: 0.0 }
+
+  - id: 12
+    name: "主干下段-后"
+    type: convex_poly
+    texture: bark
+    color: [230, 220, 212, 255]
+    backface_cull: true
+    use_lighting: true
+    draw_border: true
+    detail_pass: true
+    vertices:
+      - { x:  10.0, y: 10.0, z: -33.0, u: 0.0, v: 1.0 }
+      - { x: -10.0, y: 10.0, z: -33.0, u: 1.0, v: 1.0 }
+      - { x: -18.0, y:  8.0, z:  12.0, u: 1.0, v: 0.0 }
+      - { x:  -1.0, y:  8.0, z:  12.0, u: 0.0, v: 0.0 }
+
+  - id: 13
+    name: "主干下段-左"
+    type: convex_poly
+    texture: bark
+    color: [240, 230, 222, 255]
+    backface_cull: true
+    use_lighting: true
+    draw_border: true
+    detail_pass: true
+    vertices:
+      - { x: -10.0, y:  10.0, z: -33.0, u: 0.0, v: 1.0 }
+      - { x: -10.0, y: -10.0, z: -33.0, u: 1.0, v: 1.0 }
+      - { x: -18.0, y:  -7.0, z:  12.0, u: 1.0, v: 0.0 }
+      - { x: -18.0, y:   8.0, z:  12.0, u: 0.0, v: 0.0 }
+
+  - id: 14
+    name: "主干上段-前"
+    type: convex_poly
+    texture: bark
+    color: [255, 245, 238, 255]
+    backface_cull: true
+    use_lighting: true
+    draw_border: true
+    detail_pass: true
+    vertices:
+      - { x: -18.0, y: -7.0, z: 12.0, u: 0.0, v: 1.0 }
+      - { x:  -1.0, y: -7.0, z: 12.0, u: 1.0, v: 1.0 }
+      - { x:  17.0, y: -6.0, z: 56.0, u: 1.0, v: 0.0 }
+      - { x:   4.0, y: -6.0, z: 56.0, u: 0.0, v: 0.0 }
+
+  - id: 15
+    name: "主干上段-右"
+    type: convex_poly
+    texture: bark
+    color: [245, 235, 228, 255]
+    backface_cull: true
+    use_lighting: true
+    draw_border: true
+    detail_pass: true
+    vertices:
+      - { x: -1.0, y: -7.0, z: 12.0, u: 0.0, v: 1.0 }
+      - { x: -1.0, y:  8.0, z: 12.0, u: 1.0, v: 1.0 }
+      - { x: 17.0, y:  6.0, z: 56.0, u: 1.0, v: 0.0 }
+      - { x: 17.0, y: -6.0, z: 56.0, u: 0.0, v: 0.0 }
+
+  - id: 16
+    name: "主干上段-后"
+    type: convex_poly
+    texture: bark
+    color: [230, 220, 212, 255]
+    backface_cull: true
+    use_lighting: true
+    draw_border: true
+    detail_pass: true
+    vertices:
+      - { x:  -1.0, y: 8.0, z: 12.0, u: 0.0, v: 1.0 }
+      - { x: -18.0, y: 8.0, z: 12.0, u: 1.0, v: 1.0 }
+      - { x:   4.0, y: 6.0, z: 56.0, u: 1.0, v: 0.0 }
+      - { x:  17.0, y: 6.0, z: 56.0, u: 0.0, v: 0.0 }
+
+  - id: 17
+    name: "主干上段-左"
+    type: convex_poly
+    texture: bark
+    color: [240, 230, 222, 255]
+    backface_cull: true
+    use_lighting: true
+    draw_border: true
+    detail_pass: true
+    vertices:
+      - { x: -18.0, y:  8.0, z: 12.0, u: 0.0, v: 1.0 }
+      - { x: -18.0, y: -7.0, z: 12.0, u: 1.0, v: 1.0 }
+      - { x:   4.0, y: -6.0, z: 56.0, u: 1.0, v: 0.0 }
+      - { x:   4.0, y:  6.0, z: 56.0, u: 0.0, v: 0.0 }
+
+  # --- 1-bit MultiView stone lantern (8 views in 1 byte/pixel) ---
+  - id: 18
+    name: "石灯笼 (1bit多视角)"
+    type: bitmask_1bit
+    mode: multiview
+    generator: lantern_multiview
+    x: -34.0
+    y: 16.0
+    z: -10.0
+    scale: 2.0
+    view_axis: angle_z
+    angle_min: 0.0
+    angle_max: 90.0
+    dither_interp: true
+    color: [184, 192, 200, 255]
+    detail_pass: true
+
+  # --- 1-bit Volume Foliage (8 stacked slices in 1 byte/pixel) ---
+  - id: 19
+    name: "侧枝树冠 (1bit体积)"
+    type: bitmask_1bit
+    mode: volume
+    generator: bonsai_foliage_vol
+    x: -34.0
+    x_expr: "${base} + sin(${time_s} * 1.4) * 1.8"
+    y: -6.0
+    z: 22.0
+    scale: 2.2
+    slice_step: [0.0, 0.0, 3.2]
+    color: [90, 175, 86, 255]
+    slice_colors:
+      - [34, 86, 48, 255]
+      - [44, 106, 56, 255]
+      - [56, 126, 64, 255]
+      - [68, 146, 72, 255]
+      - [84, 166, 82, 255]
+      - [102, 184, 92, 255]
+      - [122, 202, 106, 255]
+      - [148, 222, 124, 255]
+    detail_pass: true
+
+  - id: 20
+    name: "主树冠 (1bit体积)"
+    type: bitmask_1bit
+    mode: volume
+    generator: bonsai_foliage_vol
+    x: 16.0
+    x_expr: "${base} + sin(${time_s} * 1.2 + 0.5) * 2.2 + ${shake} * 4.0 * sin(${time_s} * 18.0)"
+    y: 2.0
+    z: 58.0
+    scale: 3.3
+    slice_step: [0.0, 0.0, 4.2]
+    color: [92, 182, 90, 255]
+    slice_colors:
+      - [30, 80, 44, 255]
+      - [40, 100, 52, 255]
+      - [52, 122, 62, 255]
+      - [66, 144, 72, 255]
+      - [82, 164, 82, 255]
+      - [100, 184, 94, 255]
+      - [120, 204, 108, 255]
+      - [148, 226, 128, 255]
+    detail_pass: true
+
+  # --- 1-bit Anim petals (8 frames in 1 byte/pixel) ---
+  - id: 21
+    name: "飘落花瓣 (1bit帧动画)"
+    type: bitmask_1bit
+    mode: anim
+    generator: petal_anim
+    x: 42.0
+    x_expr: "${base} + sin(${time_s} * 0.9) * 8.0"
+    y: -16.0
+    z: 82.0
+    z_expr: "${base} + cos(${time_s} * 1.1) * 4.0"
+    scale: 2.8
+    fps: 6.5
+    color: [246, 168, 198, 255]
+    detail_pass: true

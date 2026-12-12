@@ -10,7 +10,57 @@ config POLLUX_APP_FLUID
 config POLLUX_APP_MARBLE
     bool "Electronic marble"
 
+config POLLUX_APP_HYBRID_SCENE
+    bool "Hybrid YAML scene"
+
 endchoice
+
+config POLLUX_HYBRID_RENDER_UPSCALE
+    bool "Render hybrid scene at 116x116 and upscale"
+    depends on POLLUX_APP_HYBRID_SCENE
+    default y
+
+config POLLUX_HYBRID_ZOOM_PERCENT
+    int "Hybrid scene zoom percentage"
+    depends on POLLUX_APP_HYBRID_SCENE
+    range 25 400
+    default 100
+
+config POLLUX_HYBRID_RENDER_UPSCALE
+    bool "Render hybrid scene at 116x116 and upscale"
+    depends on POLLUX_APP_HYBRID_SCENE
+    default y
+
+config POLLUX_HYBRID_ZOOM_PERCENT
+    int "Hybrid scene zoom percentage"
+    depends on POLLUX_APP_HYBRID_SCENE
+    range 25 400
+    default 100
+
+config POLLUX_HYBRID_TINT_LUT
+    bool "Use cached RGB565 tint lookup tables"
+    depends on POLLUX_APP_HYBRID_SCENE
+    default y
+
+config POLLUX_HYBRID_PARALLAX_LUT
+    bool "Cache hybrid parallax shifts"
+    depends on POLLUX_APP_HYBRID_SCENE
+    default y
+
+config POLLUX_HYBRID_SIMD_FILL_BATCH
+    bool "Batch S3 RGB565 fill stores"
+    depends on POLLUX_APP_HYBRID_SCENE
+    default n
+
+config POLLUX_HYBRID_BACKGROUND_FILL
+    bool "Fill only the background outside the upscale circle"
+    depends on POLLUX_APP_HYBRID_SCENE
+    default y
+
+config POLLUX_HYBRID_PERF_TEST
+    bool "Run fixed-pose hybrid performance test"
+    depends on POLLUX_APP_HYBRID_SCENE
+    default n
 
 config POLLUX_WIFI_SSID
     string "Marble Wi-Fi SSID"

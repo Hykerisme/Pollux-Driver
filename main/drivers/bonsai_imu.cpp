@@ -181,7 +181,7 @@ bool BonsaiImu::configure_sflp()
     if (err == ESP_OK)
         err = update_bits(kRegEmbFuncFifoEnableA, 0x32, 0x02);
     if (err == ESP_OK)
-        err = update_bits(kRegSflpOdr, 0x38, 0x08);
+        err = update_bits(kRegSflpOdr, 0xFF, 0x4B);
     if (err == ESP_OK)
         err = update_bits(kRegEmbFuncEnableA, 0x02, 0x02);
 
@@ -219,14 +219,19 @@ bool BonsaiImu::read_quaternion(BonsaiImuQuaternion &quaternion)
 
     BonsaiImuQuaternion latest{};
     bool fresh = false;
+    uint8_t first_tag = 0;
+    uint16_t decoded_count = 0;
     uint8_t record[7];
     for (uint16_t i = 0; i < count; ++i)
     {
         if (imu_read(kRegFifoDataTag, record, sizeof(record)) != ESP_OK)
             return false;
+        if (i == 0)
+            first_tag = record[0];
         lsm6dsv16x_sflp::Quaternion decoded{};
         if (lsm6dsv16x_sflp::decode_game_rotation(record, decoded))
         {
+            ++decoded_count;
             latest.x = decoded.x;
             latest.y = decoded.y;
             latest.z = decoded.z;
@@ -235,6 +240,15 @@ bool BonsaiImu::read_quaternion(BonsaiImuQuaternion &quaternion)
             latest.valid = true;
             fresh = true;
         }
+    }
+
+    static int64_t last_fifo_log_us = 0;
+    const int64_t now_us = esp_timer_get_time();
+    if (now_us - last_fifo_log_us >= 2000000)
+    {
+        ESP_LOGI(TAG, "SFLP FIFO samples=%u overrun=%u first_tag=0x%02X decoded=%u",
+                 count, (status[1] & kFifoOverrun) != 0, first_tag, decoded_count);
+        last_fifo_log_us = now_us;
     }
 
     portENTER_CRITICAL(&mux_);
